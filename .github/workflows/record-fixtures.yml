@@ -1,0 +1,42 @@
+name: Record API fixtures
+
+# Recording needs egress to the API host, which the regular CI sandbox does not
+# have. Run this on demand, then commit the artifact so the offline contract
+# tests replay real payloads.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: API base url to record from
+        required: false
+        default: https://beaconcha.in
+
+jobs:
+  record:
+    name: record
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Node Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Dependencies
+        run: npm ci
+      - name: Record fixtures
+        run: npm run record:fixtures
+        env:
+          BEACONCHAIN_API_URL: ${{ github.event.inputs.api_url || 'https://beaconcha.in' }}
+          BEACONCHAIN_API_KEY: ${{ secrets.BEACONCHAIN_API_KEY }}
+      - name: Upload fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-fixtures
+          path: mcp/test/fixtures/*.json
+          if-no-files-found: error
+      - name: Replay fixtures
+        run: npm test

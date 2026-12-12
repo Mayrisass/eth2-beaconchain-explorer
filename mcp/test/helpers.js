@@ -58,3 +58,23 @@ export async function startFakeApi(handler) {
 }
 
 export const ok = (data) => ({ status: 200, body: { status: 'OK', data } })
+
+/**
+ * Arguments object that satisfies every tool signature: string-like for path
+ * building, list-like for identifier arrays. Used by the contract and fixture
+ * tests, which need to know which endpoint a tool calls without real values.
+ */
+export const PROBE = 'PROBE'
+const probeValue = {
+  toString: () => PROBE,
+  valueOf: () => PROBE,
+  join: () => PROBE,
+  trim: () => PROBE,
+  map: (callback) => [probeValue].map(callback),
+}
+export const probeArgs = new Proxy(
+  {},
+  {
+    get: (_target, property) => (typeof property === 'string' ? probeValue : undefined),
+  }
+)

@@ -41,7 +41,8 @@
     "start": "node src/index.js",
     "start:http": "node src/http.js",
     "test": "node --test test/*.test.js",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "record:fixtures": "node scripts/record-fixtures.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
