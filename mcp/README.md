@@ -169,6 +169,20 @@ docker run --rm -p 3000:3000 \
   beaconchain-mcp
 ```
 
+The `MCP server image` workflow builds the same image, boots the container, checks
+`/healthz`, `initialize` and the full tool list, then publishes `:<version>` and
+`:latest` to the GitHub container registry, so a deployment can skip the build:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e BEACONCHAIN_API_KEY=your_api_key \
+  ghcr.io/mayrisass/beaconchain-mcp:latest
+```
+
+Packages created by the workflow start out private; switch visibility to public
+(repository > Packages > beaconchain-mcp > Package settings) if the image should be
+pullable without a token.
+
 Managed platforms work the same way (the build context is the repository root):
 
 ```bash
