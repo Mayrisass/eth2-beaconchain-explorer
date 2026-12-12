@@ -42,6 +42,7 @@ export async function startFakeApi(handler) {
       const payload = typeof result.body === 'string' ? result.body : JSON.stringify(result.body)
       response.writeHead(result.status ?? 200, {
         'content-type': result.contentType ?? 'application/json',
+        ...(result.headers || {}),
       })
       response.end(payload)
     })

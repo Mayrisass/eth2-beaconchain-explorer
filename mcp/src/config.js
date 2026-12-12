@@ -9,6 +9,9 @@
  *   BEACONCHAIN_TIMEOUT_MS          per request timeout, default 30000
  *   BEACONCHAIN_MAX_RESPONSE_CHARS  cap for tool output, default 60000
  *   BEACONCHAIN_OPENAPI_FILE        use a local OpenAPI file instead of fetching it
+ *   BEACONCHAIN_CACHE_TTL_MS        response cache for identical GETs, default 60000, 0 disables
+ *   BEACONCHAIN_RATE_LIMIT_PER_MINUTE  client side throttle, default 10, 0 disables
+ *   BEACONCHAIN_MAX_RETRIES         retries for 429/5xx/network errors, default 2
  */
 
 import { createRequire } from 'node:module'
@@ -22,6 +25,13 @@ export const VERSION = pkg.version || '0.0.0'
 function positiveInteger(value, fallback) {
   const parsed = Number.parseInt(value ?? '', 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
+/** Like positiveInteger but 0 is meaningful (it turns the feature off). */
+function nonNegativeInteger(value, fallback) {
+  if (value === undefined || value === '') return fallback
+  const parsed = Number.parseInt(value, 10)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
 }
 
 function normalizeApiUrl(value) {
@@ -41,6 +51,9 @@ export function readConfig(env = process.env) {
     timeoutMs: positiveInteger(env.BEACONCHAIN_TIMEOUT_MS, 30000),
     maxResponseChars: positiveInteger(env.BEACONCHAIN_MAX_RESPONSE_CHARS, 60000),
     openApiFile: (env.BEACONCHAIN_OPENAPI_FILE || '').trim(),
+    cacheTtlMs: nonNegativeInteger(env.BEACONCHAIN_CACHE_TTL_MS, 60000),
+    requestsPerMinute: nonNegativeInteger(env.BEACONCHAIN_RATE_LIMIT_PER_MINUTE, 10),
+    maxRetries: nonNegativeInteger(env.BEACONCHAIN_MAX_RETRIES, 2),
     userAgent: `beaconchain-mcp/${VERSION} (+https://beaconcha.in)`,
   }
 }

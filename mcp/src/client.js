@@ -1,7 +1,7 @@
 /**
  * Thin client for the beaconcha.in REST API.
  *
- * Two behaviours matter for an MCP tool:
+ * Three behaviours matter for an MCP tool:
  *
  *  - A response is only successful if the HTTP status is 2xx *and* the envelope
  *    status starts with "OK". The API returns `{"status": "ERROR: ...", "data": null}`
@@ -9,6 +9,9 @@
  *  - Failures have to say what the caller can do about them (missing API key,
  *    rate limit, unknown validator, ...), because that text is what the agent
  *    relays to the user.
+ *  - Agents are chatty. Identical GETs are cached for the same minute the API
+ *    caches them, requests are throttled to stay inside the plan's rate limit,
+ *    and 429/5xx responses are retried with the server's Retry-After honoured.
  */
 
 const RATE_LIMIT_HINT =
@@ -16,8 +19,11 @@ const RATE_LIMIT_HINT =
 const API_KEY_HINT =
   'Set BEACONCHAIN_API_KEY (create one at https://beaconcha.in/user/settings) and restart the MCP server.'
 
+/** Maximum time a single request may spend waiting for a rate limit token. */
+const MAX_THROTTLE_WAIT_MS = 30000
+
 export class BeaconchainApiError extends Error {
-  constructor(message, { status, code, url, details, hint } = {}) {
+  constructor(message, { status, code, url, details, hint, retryable = false } = {}) {
     super(message)
     this.name = 'BeaconchainApiError'
     this.status = status
@@ -25,6 +31,7 @@ export class BeaconchainApiError extends Error {
     this.url = url
     this.details = details
     this.hint = hint
+    this.retryable = retryable
   }
 
   /** Message shaped for an MCP tool result. */
@@ -37,14 +44,78 @@ export class BeaconchainApiError extends Error {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Token bucket. Keeps the MCP server inside the API rate limit instead of
+ * letting an eager agent burn through it and collect 429s.
+ */
+export class RateLimiter {
+  #capacity
+  #tokens
+  #refillPerMs
+  #lastRefill
+
+  constructor(requestsPerMinute) {
+    this.#capacity = Math.max(1, requestsPerMinute)
+    this.#tokens = this.#capacity
+    this.#refillPerMs = this.#capacity / 60000
+    this.#lastRefill = Date.now()
+  }
+
+  get capacity() {
+    return this.#capacity
+  }
+
+  #refill() {
+    const now = Date.now()
+    this.#tokens = Math.min(this.#capacity, this.#tokens + (now - this.#lastRefill) * this.#refillPerMs)
+    this.#lastRefill = now
+  }
+
+  async acquire() {
+    for (;;) {
+      this.#refill()
+      if (this.#tokens >= 1) {
+        this.#tokens -= 1
+        return
+      }
+      const waitMs = Math.ceil((1 - this.#tokens) / this.#refillPerMs)
+      if (waitMs > MAX_THROTTLE_WAIT_MS) {
+        throw new BeaconchainApiError(
+          `local rate limit of ${this.#capacity} requests per minute reached`,
+          {
+            hint: 'Batch identifiers into fewer calls, or raise BEACONCHAIN_RATE_LIMIT_PER_MINUTE for a paid plan.',
+          }
+        )
+      }
+      await sleep(waitMs)
+    }
+  }
+}
+
 export class BeaconchainClient {
   #apiUrl
   #apiKey
   #timeoutMs
   #userAgent
   #fetch
+  #cacheTtlMs
+  #maxRetries
+  #limiter
+  #cache = new Map()
+  #stats = { requests: 0, cacheHits: 0, retries: 0 }
 
-  constructor({ apiUrl, apiKey = '', timeoutMs = 30000, userAgent = 'beaconchain-mcp', fetchImpl } = {}) {
+  constructor({
+    apiUrl,
+    apiKey = '',
+    timeoutMs = 30000,
+    userAgent = 'beaconchain-mcp',
+    fetchImpl,
+    cacheTtlMs = 0,
+    requestsPerMinute = 0,
+    maxRetries = 0,
+  } = {}) {
     if (!apiUrl) throw new Error('BeaconchainClient requires an apiUrl')
     this.#apiUrl = apiUrl.replace(/\/+$/, '')
     this.#apiKey = apiKey
@@ -54,6 +125,9 @@ export class BeaconchainClient {
     if (typeof this.#fetch !== 'function') {
       throw new Error('No fetch implementation available; use Node 20 or newer')
     }
+    this.#cacheTtlMs = Math.max(0, cacheTtlMs)
+    this.#maxRetries = Math.max(0, maxRetries)
+    this.#limiter = requestsPerMinute > 0 ? new RateLimiter(requestsPerMinute) : undefined
   }
 
   get apiUrl() {
@@ -62,6 +136,15 @@ export class BeaconchainClient {
 
   get hasApiKey() {
     return Boolean(this.#apiKey)
+  }
+
+  /** Cache/limiter counters, exposed for tests and diagnostics. */
+  get stats() {
+    return {
+      ...this.#stats,
+      cacheEntries: this.#cache.size,
+      rateLimitPerMinute: this.#limiter ? this.#limiter.capacity : 0,
+    }
   }
 
   buildUrl(path, query = {}) {
@@ -74,12 +157,44 @@ export class BeaconchainClient {
     return url
   }
 
+  #cached(key) {
+    if (!this.#cacheTtlMs) return undefined
+    const entry = this.#cache.get(key)
+    if (!entry) return undefined
+    if (entry.expires < Date.now()) {
+      this.#cache.delete(key)
+      return undefined
+    }
+    return entry.payload
+  }
+
+  #remember(key, payload) {
+    if (!this.#cacheTtlMs) return
+    // Keep the cache bounded: agents typically repeat a handful of queries.
+    if (this.#cache.size >= 500) this.#cache.clear()
+    this.#cache.set(key, { payload, expires: Date.now() + this.#cacheTtlMs })
+  }
+
+  /** Removes every cached response, e.g. after the agent explicitly refreshes. */
+  clearCache() {
+    this.#cache.clear()
+  }
+
   /**
    * Performs a request and returns the parsed envelope `{status, data}`.
    * Throws BeaconchainApiError for anything that should not be retried blindly.
    */
   async request(path, { method = 'GET', query = {}, body, signal } = {}) {
     const url = this.buildUrl(path, query)
+    const upperMethod = String(method).toUpperCase()
+    const cacheKey = upperMethod === 'GET' ? url.toString() : undefined
+
+    const cached = cacheKey ? this.#cached(cacheKey) : undefined
+    if (cached !== undefined) {
+      this.#stats.cacheHits += 1
+      return cached
+    }
+
     const headers = {
       accept: 'application/json',
       'user-agent': this.#userAgent,
@@ -87,30 +202,68 @@ export class BeaconchainClient {
     if (this.#apiKey) headers.apikey = this.#apiKey
     if (body !== undefined) headers['content-type'] = 'application/json'
 
-    const signals = [AbortSignal.timeout(this.#timeoutMs)]
-    if (signal) signals.push(signal)
+    let attempt = 0
+    for (;;) {
+      if (this.#limiter) await this.#limiter.acquire()
+      this.#stats.requests += 1
 
-    let response
+      let response
+      try {
+        response = await this.#fetchWithTimeout(url, {
+          method: upperMethod,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal,
+        })
+      } catch (error) {
+        if (error.retryable && attempt < this.#maxRetries) {
+          attempt += 1
+          this.#stats.retries += 1
+          await sleep(backoffMs(attempt))
+          continue
+        }
+        throw error
+      }
+
+      if ((response.status === 429 || response.status >= 500) && attempt < this.#maxRetries) {
+        attempt += 1
+        this.#stats.retries += 1
+        const retryAfter = retryAfterMs(response.headers.get('retry-after'))
+        await sleep(retryAfter ?? backoffMs(attempt))
+        continue
+      }
+
+      const payload = await this.#parseResponse(response, url)
+      if (cacheKey) this.#remember(cacheKey, payload)
+      return payload
+    }
+  }
+
+  async #fetchWithTimeout(url, init) {
+    const signals = [AbortSignal.timeout(this.#timeoutMs)]
+    if (init.signal) signals.push(init.signal)
     try {
-      response = await this.#fetch(url, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.any(signals),
-      })
+      return await this.#fetch(url, { ...init, signal: AbortSignal.any(signals) })
     } catch (error) {
       if (error?.name === 'TimeoutError') {
         throw new BeaconchainApiError(`request timed out after ${this.#timeoutMs}ms`, {
           url: url.toString(),
           hint: 'Increase BEACONCHAIN_TIMEOUT_MS if the API is slow for this endpoint.',
+          retryable: true,
         })
+      }
+      if (error?.name === 'AbortError') {
+        throw new BeaconchainApiError('request was aborted', { url: url.toString() })
       }
       throw new BeaconchainApiError(`could not reach ${this.#apiUrl} (${error?.message || error})`, {
         url: url.toString(),
         hint: 'Check network connectivity and BEACONCHAIN_API_URL.',
+        retryable: true,
       })
     }
+  }
 
+  async #parseResponse(response, url) {
     const raw = await response.text()
     let payload
     if (raw) {
@@ -134,6 +287,7 @@ export class BeaconchainClient {
         url: url.toString(),
         details,
         hint: hintForStatus(response.status),
+        retryable: response.status === 429 || response.status >= 500,
       })
     }
 
@@ -158,6 +312,20 @@ export class BeaconchainClient {
     const payload = await this.request(path, options)
     return payload && typeof payload === 'object' && 'data' in payload ? payload.data : payload
   }
+}
+
+function backoffMs(attempt) {
+  const base = 500 * 2 ** (attempt - 1)
+  return base + Math.floor(Math.random() * 250)
+}
+
+function retryAfterMs(value) {
+  if (!value) return undefined
+  const seconds = Number(value)
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000)
+  const date = Date.parse(value)
+  if (Number.isFinite(date)) return Math.max(0, date - Date.now())
+  return undefined
 }
 
 function hintForStatus(status) {
