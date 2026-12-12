@@ -41,39 +41,24 @@ jobs:
             -t '${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}' \
             -t '${{ steps.meta.outputs.image }}:latest' \
             .
-      - name: Smoke test container
+      - name: Start container
         run: |
-          set -euo pipefail
-          image='${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}'
-          docker run -d --name mcp-smoke -p 3000:3000 "$image"
-          cleanup() { docker logs mcp-smoke || true; docker rm -f mcp-smoke || true; }
-          trap cleanup EXIT
-
-          for _ in $(seq 1 30); do
-            if curl -fsS -m 2 http://127.0.0.1:3000/healthz >/dev/null 2>&1; then break; fi
-            sleep 1
+          docker run -d --name mcp-smoke \
+            -p 3000:3000 \
+            '${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}'
+      - name: Smoke test container
+        run: node mcp/scripts/smoke-http.mjs http://127.0.0.1:3000
+      - name: Container logs
+        if: failure()
+        run: |
+          # Logs are the only way to see why a container refused to serve, and the
+          # run log is not always readable from outside; annotate them instead.
+          docker logs mcp-smoke 2>&1 | tail -50 | sed 's/%/%25/g' | while read -r line; do
+            echo "::warning title=container::$line"
           done
-
-          health=$(curl -fsS -m 5 http://127.0.0.1:3000/healthz)
-          echo "$health"
-          echo "$health" | grep -q '"status":"OK"' || { echo "::error::/healthz is not OK"; exit 1; }
-
-          post() {
-            curl -fsS -m 10 -X POST http://127.0.0.1:3000/mcp \
-              -H 'content-type: application/json' \
-              -H 'accept: application/json, text/event-stream' \
-              -d "$1"
-          }
-          json() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(eval(process.argv[1]))})" "$1"; }
-
-          protocol=$(post '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' | json 'j.result.protocolVersion')
-          echo "protocol: $protocol"
-          [ "$protocol" = "2025-06-18" ] || { echo "::error::unexpected protocol version"; exit 1; }
-
-          served=$(post '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | json 'j.result.tools.length')
-          expected=$(node --input-type=module -e "import('./mcp/src/tools.js').then(m => console.log(m.createReadTools().length))")
-          echo "tools: $served served, $expected defined"
-          [ "$served" = "$expected" ] || { echo "::error::container serves $served tools but $expected are defined"; exit 1; }
+      - name: Stop container
+        if: always()
+        run: docker rm -f mcp-smoke || true
       - name: Log in to the container registry
         uses: docker/login-action@v3
         with:
