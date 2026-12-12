@@ -1,8 +1,8 @@
 name: Record API fixtures
 
 # Recording needs egress to the API host, which the regular CI sandbox does not
-# have. Run this on demand, then commit the artifact so the offline contract
-# tests replay real payloads.
+# have. This runs on demand, commits the payloads to a branch and opens a pull
+# request so they can be reviewed before the replay suite starts using them.
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,21 @@ on:
         description: API base url to record from
         required: false
         default: https://beaconcha.in
+      only:
+        description: Tool name or path to record (empty records everything)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: record-fixtures
+  cancel-in-progress: false
+
+env:
+  BRANCH: fixtures/recorded-api
 
 jobs:
   record:
@@ -18,6 +33,9 @@ jobs:
     defaults:
       run:
         working-directory: mcp
+    env:
+      BEACONCHAIN_API_URL: ${{ github.event.inputs.api_url || 'https://beaconcha.in' }}
+      BEACONCHAIN_API_KEY: ${{ secrets.BEACONCHAIN_API_KEY }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -28,15 +46,58 @@ jobs:
       - name: Install Dependencies
         run: npm ci
       - name: Record fixtures
-        run: npm run record:fixtures
-        env:
-          BEACONCHAIN_API_URL: ${{ github.event.inputs.api_url || 'https://beaconcha.in' }}
-          BEACONCHAIN_API_KEY: ${{ secrets.BEACONCHAIN_API_KEY }}
+        run: |
+          if [ -n "${{ github.event.inputs.only }}" ]; then
+            npm run record:fixtures -- --only "${{ github.event.inputs.only }}"
+          else
+            npm run record:fixtures
+          fi
+      - name: Check something was recorded
+        run: |
+          count=$(find test/fixtures -name '*.json' | wc -l)
+          {
+            echo "Recorded **$count** fixtures from \`$BEACONCHAIN_API_URL\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -eq 0 ]; then
+            echo "::error title=No fixtures recorded::check that $BEACONCHAIN_API_URL is reachable and the key is valid"
+            exit 1
+          fi
+      - name: Replay fixtures
+        run: npm test
       - name: Upload fixtures
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: api-fixtures
           path: mcp/test/fixtures/*.json
-          if-no-files-found: error
-      - name: Replay fixtures
-        run: npm test
+          if-no-files-found: warn
+      - name: Commit and open pull request
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A mcp/test/fixtures
+          if git diff --cached --quiet; then
+            echo "fixtures unchanged, nothing to commit"
+            exit 0
+          fi
+          count=$(find mcp/test/fixtures -name '*.json' | wc -l)
+          git commit -m "test(mcp): record $count fixtures from $BEACONCHAIN_API_URL"
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
+            echo "pull request already open for $BRANCH"
+            exit 0
+          fi
+          gh pr create \
+            --head "$BRANCH" \
+            --base "${{ github.event.repository.default_branch }}" \
+            --title "test(mcp): recorded API fixtures ($count endpoints)" \
+            --body "Recorded by the [Record API fixtures](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow from \`$BEACONCHAIN_API_URL\`.
+
+          $count payloads in \`mcp/test/fixtures/\`. The replay suite already passed against them in that run.
+
+          Merging this makes \`test/fixtures.test.js\` assert that every recorded endpoint is still documented, still returns the fields the tools describe, and did not get rewritten on the way out. Re-run the workflow every few months - fixtures older than 180 days fail the freshness check."
