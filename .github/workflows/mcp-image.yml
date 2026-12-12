@@ -47,15 +47,24 @@ jobs:
             -p 3000:3000 \
             '${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}'
       - name: Smoke test container
-        run: node mcp/scripts/smoke-http.mjs http://127.0.0.1:3000
-      - name: Container logs
+        run: |
+          set -o pipefail
+          node mcp/scripts/smoke-http.mjs http://127.0.0.1:3000 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+      - name: Diagnostics
         if: failure()
         run: |
-          # Logs are the only way to see why a container refused to serve, and the
-          # run log is not always readable from outside; annotate them instead.
-          docker logs mcp-smoke 2>&1 | tail -50 | sed 's/%/%25/g' | while read -r line; do
-            echo "::warning title=container::$line"
-          done
+          # Run logs are not always readable from outside, so every diagnostic line
+          # becomes an annotation on the check run.
+          annotate() {
+            sed 's/%/%25/g' | cut -c1-240 | while IFS= read -r line; do
+              echo "::warning title=$1::$line"
+            done
+          }
+          echo "::warning title=diagnostics::collecting container state"
+          docker ps -a | annotate "docker ps"
+          docker inspect --format '{{.State.Status}} exit={{.State.ExitCode}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' mcp-smoke | annotate "state"
+          tail -40 "$RUNNER_TEMP/smoke.log" 2>/dev/null | annotate "smoke"
+          docker logs mcp-smoke 2>&1 | tail -40 | annotate "container"
       - name: Stop container
         if: always()
         run: docker rm -f mcp-smoke || true
