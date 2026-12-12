@@ -27,5 +27,7 @@ jobs:
       run: npm run check-format
     - name: Check generated AI documentation
       run: npm run check-llms-txt
+    - name: Check API documentation coverage
+      run: npm run check-api-coverage
     - name: Lint Files
       run: npm run check-style

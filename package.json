@@ -19,7 +19,8 @@
     "format-js": "prettier -w static/js",
     "bundle-api-docs": "redocly bundle external@latest -o static/openapi/bundled.yaml --config static/openapi/redocly.yaml && npm run generate-llms-txt",
     "generate-llms-txt": "node scripts/generate-llms-txt.mjs",
-    "check-llms-txt": "node scripts/generate-llms-txt.mjs --check"
+    "check-llms-txt": "node scripts/generate-llms-txt.mjs --check",
+    "check-api-coverage": "node scripts/check-api-coverage.mjs"
   },
   "repository": {
     "type": "git",

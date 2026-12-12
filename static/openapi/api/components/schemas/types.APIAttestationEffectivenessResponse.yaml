@@ -1,0 +1,20 @@
+type: object
+description: >-
+  Normalized attestation inclusion effectiveness of a validator for the most
+  recently completed epoch. Values are the share of the maximum possible
+  attestation reward that the validator actually earned.
+properties:
+  attestation_efficiency:
+    type: number
+    format: float
+    description: >-
+      Effectiveness between 0 and 1, where 1 means every attestation earned the
+      maximum available reward.
+    minimum: 0
+    maximum: 1
+    example: 0.986
+  validatorindex:
+    type: integer
+    description: Validator index the effectiveness belongs to.
+    minimum: 0
+    example: 1120967

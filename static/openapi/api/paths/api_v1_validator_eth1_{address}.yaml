@@ -12,7 +12,7 @@ get:
     at request time.
   operationId: getValidatorsByEth1Address
   parameters:
-    - name: eth1address
+    - name: address
       in: path
       description: >-
         Execution-layer address whose deposit transactions you want to inspect.
