@@ -17,7 +17,9 @@
     "format": "npm run format-html && npm run format-js",
     "format-html": "prettier -w templates/",
     "format-js": "prettier -w static/js",
-    "bundle-api-docs": "redocly bundle external@latest -o static/openapi/bundled.yaml --config static/openapi/redocly.yaml"
+    "bundle-api-docs": "redocly bundle external@latest -o static/openapi/bundled.yaml --config static/openapi/redocly.yaml && npm run generate-llms-txt",
+    "generate-llms-txt": "node scripts/generate-llms-txt.mjs",
+    "check-llms-txt": "node scripts/generate-llms-txt.mjs --check"
   },
   "repository": {
     "type": "git",
@@ -38,6 +40,7 @@
   },
   "devDependencies": {
     "espree": "^9.3.2",
+    "js-yaml": "^4.1.0",
     "prettier": "^2.8.0"
   }
 }

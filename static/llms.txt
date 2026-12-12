@@ -1,0 +1,172 @@
+# beaconcha.in API
+
+> beaconcha.in is an Ethereum beacon chain explorer. Its public REST API exposes
+> consensus layer data (epochs, slots, blocks, validators, rewards, sync
+> committees, ETH.Store) and execution layer data (validator deposits, blocks,
+> addresses, gas) as JSON over HTTPS. Every response uses a
+> `{"status": ..., "data": ...}` envelope.
+
+Base URLs: https://beaconcha.in (Ethereum mainnet), https://hoodi.beaconcha.in (Hoodi testnet).
+
+## Authentication
+
+The free tier needs no credentials. Higher rate limits require an API key from
+https://beaconcha.in/user/settings, sent either as the `apikey` header or as the
+`apikey` query parameter:
+
+    curl -H 'apikey: <your_key>' https://beaconcha.in/api/v1/validator/1
+    curl 'https://beaconcha.in/api/v1/validator/1?apikey=<your_key>'
+
+## Rate limits and caching
+
+- Free tier: 10 requests per minute per IP address (fair use).
+- Responses are cached for 1 minute.
+- Paid plans: https://beaconcha.in/pricing
+
+## Response format
+
+    {"status": "OK", "data": ...}
+
+Errors keep the same envelope with an error string and `data: null`:
+
+    {"status": "ERROR: invalid validator-parameter", "data": null}
+
+Treat any `status` that does not start with `OK` as an error. HTTP status codes
+(400, 429, 500) mirror the envelope.
+
+## Machine readable resources
+
+- [Full API reference](/llms-full.txt): every operation (43 in total) with
+  parameters, request bodies, response schemas and error envelopes. Load this when you
+  need the exact shape of an endpoint.
+- [OpenAPI 3.0 specification](/openapi/bundled.yaml): the source both this file and the
+  full reference are generated from.
+- [Interactive documentation](/api/v1/docs): human oriented reference with a request runner.
+- [Build with AI](/build-with-ai): MCP server setup and agent oriented usage notes.
+
+## Endpoints
+
+One entry per operation: `METHOD /path` followed by its summary. Append the path to
+one of the base URLs above. Parameters, schemas and examples live in
+[llms-full.txt](/llms-full.txt).
+
+### Epochs
+
+Data related to consensus layer epochs
+
+- `GET /api/v1/epoch/{epoch}`: Epoch overview [operationId: getEpoch]
+- `GET /api/v1/epoch/{epoch}/slots`: Epoch slots [operationId: listEpochSlots]
+
+### Slots
+
+Data related to consensus layer slots
+
+- `GET /api/v1/slot/{slotOrHash}`: Slot overview [operationId: getSlot]
+- `GET /api/v1/slot/{slot}/attestations`: Attestations for a slot [operationId: listSlotAttestations]
+- `GET /api/v1/slot/{slot}/attesterslashings`: Attester slashings for a slot [operationId: listSlotAttesterSlashings]
+- `GET /api/v1/slot/{slot}/deposits`: Deposits for a slot [operationId: listSlotDeposits]
+- `GET /api/v1/slot/{slot}/proposerslashings`: Proposer slashings
+- `GET /api/v1/slot/{slot}/voluntaryexits`: Voluntary exits for a slot [operationId: listSlotVoluntaryExits]
+- `GET /api/v1/slot/{slot}/withdrawals`: Withdrawals for a slot [operationId: listSlotWithdrawals]
+
+### Validators
+
+Data related to consensus layer validators
+
+- `POST /api/v1/validator`: Validators overview (POST) [operationId: postValidators]
+- `GET /api/v1/validator/eth1/{eth1address}`: Validators by deposit address [operationId: getValidatorsByEth1Address]
+- `GET /api/v1/validator/stats/{index}`: Daily validator statistics [operationId: getValidatorDailyStats]
+- `GET /api/v1/validator/withdrawalCredentials/{withdrawalCredentialsOrEth1address}`: Validators by withdrawal credentials or address [operationId: getValidatorsByWithdrawalCredentials]
+- `GET /api/v1/validator/{indexOrPubkey}`: Validators overview [operationId: getValidators]
+- `GET /api/v1/validator/{indexOrPubkey}/attestationefficiency`: Attestation efficiency [operationId: getValidatorAttestationEfficiency]
+- `GET /api/v1/validator/{indexOrPubkey}/attestations`: Validator attestations history [operationId: listValidatorAttestations]
+- `GET /api/v1/validator/{indexOrPubkey}/balancehistory`: Validator balance history [operationId: listValidatorBalanceHistory]
+- `GET /api/v1/validator/{indexOrPubkey}/blsChange`: BLS-to-execution credential changes [operationId: listValidatorBlsChanges]
+- `GET /api/v1/validator/{indexOrPubkey}/deposits`: Validator deposits (execution layer) [operationId: listValidatorDeposits]
+- `GET /api/v1/validator/{indexOrPubkey}/incomedetailhistory`: Validator income detail history [operationId: listValidatorIncomeDetailHistory]
+- `GET /api/v1/validator/{indexOrPubkey}/proposals`: Validator proposed blocks [operationId: listValidatorProposals]
+- `GET /api/v1/validator/{indexOrPubkey}/withdrawals`: Validator withdrawal history [operationId: listValidatorWithdrawals]
+- `GET /api/v1/validators/proposalLuck`: Proposal luck
+- `GET /api/v1/validators/queue`: Validator activation and exit queue [operationId: getValidatorsQueue]
+
+### Rewards
+
+Data related to validator rewards
+
+- `GET /api/v1/validator/leaderboard`: Validator performance leaderboard [operationId: getValidatorLeaderboard]
+- `GET /api/v1/validator/{indexOrPubkey}/execution/performance`: Execution layer rewards [operationId: getValidatorExecutionPerformance]
+- `GET /api/v1/validator/{indexOrPubkey}/performance`: Consensus-layer rewards [operationId: getValidatorPerformance]
+
+### Sync Committees
+
+Data related to sync committees
+
+- `GET /api/v1/sync_committee/{period}`: Sync committee for a period [operationId: getSyncCommittee]
+
+### Rocketpool
+
+Data related to the rocketpool protocol
+
+- `GET /api/v1/rocketpool/stats`: Rocket Pool network statistics [operationId: getRocketpoolStats]
+- `GET /api/v1/rocketpool/validator/{indexOrPubkey}`: Get Rocket Pool validator metadata by index or pubkey
+
+### ETH.Store®
+
+Data related to the ETH.Store® metric
+
+- `GET /api/v1/ethstore/{day}`: ETH.Store daily aggregates [operationId: getEthStoreByDay]
+
+### Validator deposits
+
+Data related to execution layer validator deposits
+
+- `GET /api/v1/eth1deposit/{txhash}`: Deposits by execution transaction hash [operationId: getEth1DepositsByTxHash]
+
+### Blocks
+
+Data related to execution layer blocks
+
+- `GET /api/v1/execution/block/{blockNumber}`: Execution block overview [operationId: getExecutionBlocksByNumber]
+- `GET /api/v1/execution/{addressIndexOrPubkey}/produced`: Execution blocks produced by fee recipient, proposer index, or pubkey [operationId: listExecutionProducedBlocks]
+
+### Gas
+
+Data related to gas prices
+
+- `GET /api/v1/execution/gasnow`: Current gas price recommendations [operationId: getExecutionGasNow]
+
+### Addresses
+
+Data related to ethereum addresses
+
+- `GET /api/v1/execution/address/{address}`: Execution address balances [operationId: getExecutionAddressBalances]
+- `GET /api/v1/execution/address/{address}/erc20tokens`: ERC-20 token balances for an address [operationId: listExecutionAddressERC20Tokens]
+
+### Network
+
+Network data
+
+- `GET /api/v1/latestState`: Latest consensus and execution state [operationId: getLatestState]
+
+### Misc
+
+Miscellaneous data
+
+- `GET /api/healthz`: Explorer Health
+- `GET /api/healthz-loadbalancer`: Explorer Availability
+- `GET /api/v1/chart/{chart}`: Chart
+- `GET /api/v1/graffitiwall`: Graffiti wall pixels [operationId: getGraffitiWall]
+
+### ENS
+
+- `GET /api/v1/ens/lookup/{domain}`: Resolve ens name or address
+
+## Notes for agents
+
+- Compound requests: `/api/v1/validator/{indexOrPubkey}` accepts a comma separated list
+  of up to 100 indices and/or pubkeys; use the POST variant for longer lists.
+- Slot endpoints are mirrored as `/api/v1/block/...` for backwards compatibility. When
+  both exist, prefer the slot variant.
+- Timestamps in responses are unix seconds unless the field name says otherwise;
+  balances are in gwei unless the field name contains `ether`.
+- Errors are never retried automatically by the API: back off on HTTP 429.
