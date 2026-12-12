@@ -1,0 +1,57 @@
+get:
+  tags:
+    - Validators
+  summary: Attestation effectiveness
+  description: >-
+    Retrieve the normalized attestation inclusion effectiveness of one or more
+    validators for the most recently completed epoch. Effectiveness is the share
+    of the maximum attestation reward a validator actually earned, so a value of
+    1 means every attestation landed in the earliest possible slot with the
+    correct head, source, and target votes. Use the `attestationefficiency`
+    endpoint for the per-epoch history instead.
+  operationId: getValidatorAttestationEffectiveness
+  parameters:
+    - name: indexOrPubkey
+      in: path
+      description: >-
+        Comma-separated validator indices and/or 0x-prefixed BLS public keys. The
+        number of identifiers is capped by your plan (100 by default).
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: ../components/schemas/primitives.indicesOrPubkeys.yaml
+  responses:
+    '200':
+      description: >-
+        The effectiveness of each requested validator is returned in the `data`
+        array.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/types.ApiResponse.yaml
+              - type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/types.APIAttestationEffectivenessResponse.yaml
+    '400':
+      description: The validator identifier is malformed or too many identifiers were provided.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/types.ApiErrorResponse.yaml
+          examples:
+            invalidValidator:
+              summary: Invalid validator identifier
+              value:
+                status: "ERROR: invalid validator-parameter"
+                data: null
+    '500':
+      description: An unexpected server error occurred while processing your request.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/types.ApiErrorResponse.yaml

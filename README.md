@@ -100,10 +100,13 @@ The API ships machine readable documentation and an MCP server for AI agents:
 - `/llms.txt` – short index: authentication, rate limits, response envelope, endpoint areas.
 - `/llms-full.txt` – full reference for every operation, generated from the OpenAPI spec.
 - `/openapi/bundled.yaml` – the OpenAPI 3.0 document both files are generated from.
-- `mcp/` – Model Context Protocol server exposing 32 tools (`cd mcp && npm install && npm test`).
+- `mcp/` – Model Context Protocol server exposing 45 tools over stdio or Streamable HTTP
+  (`cd mcp && npm install && npm test`, or `npx -y @beaconchain/mcp-server`).
 
 Regenerate the documentation after changing the OpenAPI spec with
-`npm run bundle-api-docs` (or only `npm run generate-llms-txt`). See the
+`npm run bundle-api-docs` (or only `npm run generate-llms-txt`). Keep new routes
+and the spec in sync: `npm run check-api-coverage` fails when a registered route
+is undocumented. See the
 [Build with AI page](https://beaconcha.in/build-with-ai) and [mcp/README.md](mcp/README.md).
 
 ## Development

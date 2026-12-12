@@ -1,0 +1,9 @@
+# beaconcha.in
+User-agent: *
+Allow: /
+
+# Machine readable API documentation for AI agents and crawlers:
+#   https://beaconcha.in/llms.txt        (index)
+#   https://beaconcha.in/llms-full.txt   (full reference)
+#   https://beaconcha.in/openapi/bundled.yaml (OpenAPI 3.0)
+#   https://beaconcha.in/build-with-ai   (MCP server setup)

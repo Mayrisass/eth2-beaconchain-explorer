@@ -116,6 +116,9 @@ export function createServer({ config = readConfig(), client, fetchImpl, tools }
       timeoutMs: config.timeoutMs,
       userAgent: config.userAgent,
       fetchImpl,
+      cacheTtlMs: config.cacheTtlMs,
+      requestsPerMinute: config.requestsPerMinute,
+      maxRetries: config.maxRetries,
     })
 
   const ctx = {

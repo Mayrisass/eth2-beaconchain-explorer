@@ -93,7 +93,10 @@
   <div class="container mt-4">
     <div class="d-flex flex-wrap align-items-center justify-content-between border rounded p-3 mb-3 small">
       <span><i class="fas fa-robot mr-2"></i>Building with an AI agent? Start with <a href="/llms.txt">llms.txt</a>, load <a href="/llms-full.txt">llms-full.txt</a> for the full reference, or use the <a href="/openapi/bundled.yaml">OpenAPI spec</a>.</span>
-      <a href="/build-with-ai" class="btn btn-sm btn-outline-secondary mt-2 mt-md-0">Build with AI</a>
+      <div class="d-flex align-items-center mt-2 mt-md-0">
+        <button type="button" class="btn btn-sm btn-outline-secondary mr-2" data-clipboard-text="Read https://beaconcha.in/llms.txt for the beaconcha.in API index and https://beaconcha.in/llms-full.txt for the full reference before writing code against it. There is an MCP server with 45 ready made tools: https://beaconcha.in/build-with-ai"><i class="fas fa-copy mr-1"></i>Copy AI prompt</button>
+        <a href="/build-with-ai" class="btn btn-sm btn-outline-secondary">Build with AI</a>
+      </div>
     </div>
     <div id="app"></div>
   </div>

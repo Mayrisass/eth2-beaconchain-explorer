@@ -2,33 +2,43 @@
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the
 beaconcha.in Ethereum beacon chain API as tools, so chat agents and coding assistants
-can query slots, epochs, validators, rewards, deposits, withdrawals and execution layer
-data without hand writing HTTP requests.
+can query slots, epochs, validators, rewards, execution requests, deposits,
+withdrawals and execution layer data without hand writing HTTP requests.
 
-It ships three discovery tools on top of 29 data tools. The discovery tools read the same
-OpenAPI document the explorer serves on `/api/v1/docs` (`static/openapi/bundled.yaml`), so
-an agent can find and call every documented endpoint, including ones without a dedicated
-tool.
+It ships four discovery tools on top of 41 data tools. The discovery tools read the
+same OpenAPI document the explorer serves on `/api/v1/docs`
+(`static/openapi/bundled.yaml`), so an agent can find and call every documented
+endpoint, including ones without a dedicated tool.
+
+Two transports are included: **stdio** for desktop hosts, and **Streamable HTTP**
+for web connectors and shared deployments.
 
 ## Quick start
 
 Requires Node.js 20 or newer.
 
 ```bash
-cd mcp
-npm install
+npx -y @beaconchain/mcp-server      # run directly from npm
 ```
 
-Register the server with your MCP host. Claude Desktop (`claude_desktop_config.json`),
-Cursor (`~/.cursor/mcp.json`), VS Code and most other hosts share this format; point
-`args` at the absolute path of `src/index.js`:
+or from a checkout of this repository:
+
+```bash
+cd mcp
+npm install
+npm start
+```
+
+Register the server with your MCP host. Claude Desktop
+(`claude_desktop_config.json`), Cursor (`~/.cursor/mcp.json`), VS Code and most other
+hosts share this format:
 
 ```json
 {
   "mcpServers": {
     "beaconchain": {
-      "command": "node",
-      "args": ["/absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js"],
+      "command": "npx",
+      "args": ["-y", "@beaconchain/mcp-server"],
       "env": {
         "BEACONCHAIN_API_KEY": "your_api_key"
       }
@@ -40,27 +50,61 @@ Cursor (`~/.cursor/mcp.json`), VS Code and most other hosts share this format; p
 With Claude Code:
 
 ```bash
-claude mcp add beaconchain -- node /absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js
+claude mcp add beaconchain -- npx -y @beaconchain/mcp-server
 ```
 
-Run it by hand to check it starts (it speaks JSON-RPC on stdout, so it waits for input):
+Running from a local checkout instead: use `"command": "node"` and the absolute path
+of `src/index.js`.
+
+## HTTP transport
+
+For hosts that cannot spawn a process (web connectors, ChatGPT, a shared team
+endpoint), run the server over Streamable HTTP:
 
 ```bash
-npm start
+npm run start:http                       # POST http://localhost:3000/mcp
 ```
+
+or in a container:
+
+```bash
+docker build -f mcp/Dockerfile -t beaconchain-mcp .
+docker run --rm -p 3000:3000 -e BEACONCHAIN_API_KEY=your_api_key beaconchain-mcp
+```
+
+Endpoints:
+
+| Path       | Purpose                                                     |
+| ---------- | ----------------------------------------------------------- |
+| `POST /mcp`| MCP JSON-RPC requests (stateless, one server per request)    |
+| `GET /healthz` | Liveness probe with version and config                 |
+
+The HTTP transport runs stateless, so it scales horizontally without sticky
+sessions. Callers can bring their own key with `Authorization: Bearer <key>` or
+`x-beaconchain-apikey: <key>`; otherwise the server's `BEACONCHAIN_API_KEY` is used.
+CORS is permissive by default (configurable), and each client IP gets a request
+budget.
 
 ## Configuration
 
-| Variable                        | Default                 | Purpose                                                                       |
-| ------------------------------- | ----------------------- | ----------------------------------------------------------------------------- |
-| `BEACONCHAIN_API_URL`           | `https://beaconcha.in`  | API base url, e.g. `https://hoodi.beaconcha.in` for Hoodi testnet data.        |
-| `BEACONCHAIN_API_KEY`           | none                    | Optional API key, sent as the `apikey` header. The free tier works without it. |
-| `BEACONCHAIN_TIMEOUT_MS`        | `30000`                 | Per request timeout.                                                          |
-| `BEACONCHAIN_MAX_RESPONSE_CHARS`| `60000`                 | Output budget per tool call. Larger payloads are trimmed with paging metadata. |
-| `BEACONCHAIN_OPENAPI_FILE`      | fetched from the API    | Local OpenAPI file for the discovery tools (useful offline).                   |
+| Variable                              | Default                | Purpose                                                                       |
+| ------------------------------------- | ---------------------- | ----------------------------------------------------------------------------- |
+| `BEACONCHAIN_API_URL`                 | `https://beaconcha.in` | API base url, e.g. `https://hoodi.beaconcha.in` for Hoodi testnet data.        |
+| `BEACONCHAIN_API_KEY`                 | none                   | Optional API key, sent as the `apikey` header. The free tier works without it. |
+| `BEACONCHAIN_TIMEOUT_MS`              | `30000`                | Per request timeout.                                                          |
+| `BEACONCHAIN_MAX_RESPONSE_CHARS`      | `60000`                | Output budget per tool call. Larger payloads are trimmed with paging metadata. |
+| `BEACONCHAIN_OPENAPI_FILE`            | fetched from the API   | Local OpenAPI file for the discovery tools (useful offline).                   |
+| `BEACONCHAIN_CACHE_TTL_MS`            | `60000`                | Cache identical GETs for this long, `0` disables the cache.                    |
+| `BEACONCHAIN_RATE_LIMIT_PER_MINUTE`   | `10`                   | Client side throttle (free tier budget), `0` disables it.                      |
+| `BEACONCHAIN_MAX_RETRIES`             | `2`                    | Retries for 429/5xx/network errors, honouring `Retry-After`.                   |
+| `BEACONCHAIN_HTTP_PORT` / `_HOST`     | `3000` / `0.0.0.0`     | Listen address of the HTTP entry point.                                       |
+| `BEACONCHAIN_HTTP_RATE_LIMIT_PER_MINUTE` | `60`                | Per IP budget on the HTTP endpoint, `0` disables it.                          |
+| `BEACONCHAIN_HTTP_ALLOWED_ORIGINS`    | `*`                    | Comma separated CORS origin allowlist.                                        |
 
-The free tier allows 10 requests per minute per IP and caches responses for one minute.
-Tool errors explain when a rate limit or a missing API key is the cause.
+The free tier allows 10 requests per minute per IP and caches responses for one
+minute. Identical queries are served from the local cache, calls are throttled
+before they reach the API, and a 429 carries the server's `Retry-After` back into
+the retry delay, so an eager agent does not burn its budget.
 
 ## Tools
 
@@ -78,18 +122,27 @@ Tool errors explain when a rate limit or a missing API key is the cause.
 `get_latest_state`, `get_epoch`, `get_epoch_slots`, `get_slot`, `get_slot_attestations`,
 `get_slot_deposits`, `get_slot_withdrawals`.
 
+### Execution requests (EIP-7251)
+
+`get_slot_consolidation_requests`, `get_slot_deposit_requests`,
+`get_slot_switch_to_compounding_requests`, `get_validator_consolidation_requests`,
+`get_validator_switch_to_compounding_requests`.
+
 ### Validators
 
 `get_validators`, `get_validators_queue`, `get_validator_leaderboard`,
 `get_validators_by_deposit_address`, `get_validators_by_withdrawal_credentials`,
 `get_validator_performance`, `get_validator_balance_history`, `get_validator_attestations`,
 `get_validator_proposals`, `get_validator_withdrawals`, `get_validator_deposits`,
-`get_validator_income_detail`, `get_validator_daily_stats`.
+`get_validator_income_detail`, `get_validator_daily_stats`,
+`get_validator_attestation_effectiveness`, `get_validator_attestation_efficiency`,
+`get_validator_bls_changes`, `get_validator_execution_rewards`, `get_proposal_luck`.
 
 ### Execution layer and other
 
 `get_eth1_deposit`, `get_execution_address`, `get_execution_address_tokens`,
-`get_execution_block`, `get_gas_now`, `get_sync_committee`, `get_ethstore`, `lookup_ens`.
+`get_execution_block`, `get_gas_now`, `get_sync_committee`, `get_ethstore`,
+`get_rocketpool_stats`, `get_rocketpool_validator`, `get_chart`, `lookup_ens`.
 
 `get_validators` accepts up to 100 indices or 0x-prefixed BLS pubkeys and switches from
 the GET path variant to the POST body variant when the identifier list is too long for a
@@ -99,26 +152,38 @@ URL.
 
 - "How many validators are waiting in the activation queue, and how much ETH is queued?"
 - "What did validator 12345 earn over the last 50 epochs, broken down by reward type?"
-- "Show the withdrawals of slot 12345678 and their recipient addresses."
+- "Show the consolidation requests processed in slot 13256120."
 - "Which validators deposited from address 0x… and are not active yet?"
-- "Compare the attestation efficiency of these ten pubkeys: …"
+- "Compare the attestation effectiveness of these ten pubkeys: …"
 
 ## Development
 
 ```bash
-npm test          # unit + stdio end to end tests (no network access needed)
+npm test          # unit, contract, stdio and HTTP tests (no network access needed)
+npm run pack:check
 ```
 
 Layout:
 
 ```
-src/index.js   stdio entry point
-src/server.js  MCP server, tool registration, result shaping
-src/tools.js   tool catalogue
-src/client.js  beaconcha.in API client (auth, errors, timeouts)
-src/spec.js    OpenAPI loading, search and path matching
-test/          node:test suites, including a spawned stdio server
+src/index.js       stdio entry point
+src/http.js        Streamable HTTP entry point
+src/server.js      MCP server, tool registration, result shaping
+src/tools.js       tool catalogue
+src/client.js      API client: auth, caching, throttling, retries, errors
+src/spec.js        OpenAPI loading, search and path matching
+test/              node:test suites, including spawned stdio and HTTP servers
 ```
+
+`test/contract.test.js` fails when a tool points at a path the OpenAPI spec does not
+document, which is what keeps the tool set and the published docs aligned.
+`../scripts/check-api-coverage.mjs` does the same for the explorer's Go routes.
+
+## Publishing
+
+The package is published as `@beaconchain/mcp-server`. Bump `version`, tag
+`mcp-v<version>` and push the tag; `.github/workflows/publish-mcp.yml` runs the tests,
+checks the tarball contents and publishes with the `NPM_TOKEN` secret.
 
 ## Related
 

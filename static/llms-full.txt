@@ -2,7 +2,7 @@
 
 > Complete machine readable reference for the beaconcha.in REST API.
 > OpenAPI version: 3.0.4; API version: 1.1.
-> Operations: 43 across 14 tags.
+> Operations: 50 across 15 tags.
 > Generated from static/openapi/bundled.yaml by scripts/generate-llms-txt.mjs - do not edit by hand.
 
 Every request below is relative to one of these base URLs:
@@ -29,6 +29,11 @@ curl https://beaconcha.in/api/v1/slot/1?apikey=<your_key>
 ```bash
 curl -H 'apikey: <your_key>' https://beaconcha.in/api/v1/slot/1
 ```
+### Machine Readable Documentation
+- **[/llms.txt](https://beaconcha.in/llms.txt):** short index of this API for AI agents: authentication, rate limits, response format and every endpoint area.
+- **[/llms-full.txt](https://beaconcha.in/llms-full.txt):** complete reference with parameters, request bodies, response schemas and error envelopes.
+- **[/openapi/bundled.yaml](https://beaconcha.in/openapi/bundled.yaml):** this document, bundled into a single file.
+- **[/build-with-ai](https://beaconcha.in/build-with-ai):** MCP server setup, so agents can call the API as tools instead of raw HTTP requests.
 
 ## Epochs
 
@@ -74,6 +79,43 @@ Responses:
 - operationId: `listEpochSlots`
 - tag: Epochs
 
+Retrieve all slots within a specific epoch, including per-slot block metadata such as proposer, roots, operation counts, sync committee participation, and execution payload details when available. You can specify the epoch by number, or use the keywords `latest` (most recently processed epoch) or `finalized` (most recent finalized epoch).
+
+Parameters:
+
+- `epoch` (path, required, string (one of: "latest", "finalized") | integer): The epoch to fetch. Provide an integer epoch number (>= 0), or one of the keywords `latest` or `finalized`.
+
+Responses:
+
+- `200`: The epoch was found and all slots for the epoch are returned in the `data` field as an array. Each item describes one slot.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APISlotResponse)>
+- `400`: The request is invalid (for example, an out-of-range epoch or malformed tag).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid epoch parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/epoch/{epoch}/blocks: Epoch blocks (deprecated alias)
+
+- operationId: `listEpochBlocks`
+- tag: Epochs
+- deprecated: yes, prefer a newer variant if one exists
+
+Deprecated alias of `/api/v1/epoch/{epoch}/slots`. It returns the identical payload and is kept for clients that predate the slot naming. New integrations should use the slot endpoints.
 Retrieve all slots within a specific epoch, including per-slot block metadata such as proposer, roots, operation counts, sync committee participation, and execution payload details when available. You can specify the epoch by number, or use the keywords `latest` (most recently processed epoch) or `finalized` (most recent finalized epoch).
 
 Parameters:
@@ -381,7 +423,7 @@ Responses:
   }
   ```
 
-### GET /api/v1/validator/eth1/{eth1address}: Validators by deposit address
+### GET /api/v1/validator/eth1/{address}: Validators by deposit address
 
 - operationId: `getValidatorsByEth1Address`
 - tag: Validators
@@ -391,7 +433,7 @@ Use this endpoint to identify validators funded by an address. ENS names are sup
 
 Parameters:
 
-- `eth1address` (path, required, string): Execution-layer address whose deposit transactions you want to inspect. Provide a 0x-prefixed, 20-byte hex string (40 hex characters after 0x). ENS names are accepted and resolved server-side when provided. e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
+- `address` (path, required, string): Execution-layer address whose deposit transactions you want to inspect. Provide a 0x-prefixed, 20-byte hex string (40 hex characters after 0x). ENS names are accepted and resolved server-side when provided. e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
 - `limit` (query, optional, integer): Maximum number of records to return. Allowed range is 1 to 2000. Defaults to 2000. e.g. `100`
 - `offset` (query, optional, integer): Number of items to skip from the start of the result set. Use 0 for the first page. e.g. `0`
 
@@ -564,6 +606,34 @@ Responses:
     "data": null
   }
   ```
+
+### GET /api/v1/validator/{indexOrPubkey}/attestationeffectiveness: Attestation effectiveness
+
+- operationId: `getValidatorAttestationEffectiveness`
+- tag: Validators
+
+Retrieve the normalized attestation inclusion effectiveness of one or more validators for the most recently completed epoch. Effectiveness is the share of the maximum attestation reward a validator actually earned, so a value of 1 means every attestation landed in the earliest possible slot with the correct head, source, and target votes. Use the `attestationefficiency` endpoint for the per-epoch history instead.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or 0x-prefixed BLS public keys. The number of identifiers is capped by your plan (100 by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: The effectiveness of each requested validator is returned in the `data` array.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIAttestationEffectivenessResponse)>
+- `400`: The validator identifier is malformed or too many identifiers were provided.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
 
 ### GET /api/v1/validator/{indexOrPubkey}/attestations: Validator attestations history
 
@@ -1024,6 +1094,160 @@ Responses:
     "data": null
   }
   ```
+
+## Execution Requests
+
+Execution layer requests processed by the consensus layer (EIP-7251 consolidations, deposits and compounding switches)
+
+### GET /api/v1/slot/{slot}/consolidation_requests: Consolidation requests for a slot
+
+- operationId: `listSlotConsolidationRequests`
+- tag: Execution Requests
+
+Retrieve the EIP-7251 consolidation requests processed by the beacon block of a specific slot. Each entry links the source validator (whose balance is moved) to the target validator (which receives it) and records the amount that was consolidated. Only requests that the consensus layer processed successfully are returned, so a slot that included no requests, or only failing ones, returns an empty array.
+
+Parameters:
+
+- `slot` (path, required, integer): Slot number to fetch (>= 0). Unlike the block endpoints this endpoint does not accept the `latest` keyword. e.g. `13256120`
+- `offset` (query, optional, integer): Number of requests to skip. Negative values are treated as 0. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of requests to return. Defaults to 100. Values above the page size, zero, or values smaller than `offset` are replaced by the server default of 100 requests per page. e.g. `100`
+
+Responses:
+
+- `200`: The consolidation requests of the slot are returned in the `data` array. The array is empty when the block contained no requests.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIConsolidationRequestResponse)>
+- `400`: The request is invalid (for example a malformed slot or an unknown validator identifier).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/slot/{slot}/deposit_requests: Deposit requests for a slot
+
+- operationId: `listSlotDepositRequests`
+- tag: Execution Requests
+
+Retrieve the EIP-7251 deposit requests processed by the beacon block of a specific slot. Deposit requests are submitted through the execution layer and carry the validator pubkey, withdrawal credentials, amount, and signature, so they can be tracked before the validator appears in the beacon state. Only requests that the consensus layer processed successfully are returned.
+
+Parameters:
+
+- `slot` (path, required, integer): Slot number to fetch (>= 0). Unlike the block endpoints this endpoint does not accept the `latest` keyword. e.g. `13256120`
+- `offset` (query, optional, integer): Number of requests to skip. Negative values are treated as 0. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of requests to return. Defaults to 100. Values above the page size, zero, or values smaller than `offset` are replaced by the server default of 100 requests per page. e.g. `100`
+
+Responses:
+
+- `200`: The deposit requests of the slot are returned in the `data` array. The array is empty when the block contained no requests.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIDepositRequestResponse)>
+- `400`: The request is invalid (for example a malformed slot or an unknown validator identifier).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/slot/{slot}/switch_to_compounding_requests: Switch to compounding requests for a slot
+
+- operationId: `listSlotSwitchToCompoundingRequests`
+- tag: Execution Requests
+
+Retrieve the EIP-7251 switch-to-compounding requests processed by the beacon block of a specific slot. These requests convert a validator from 0x01 withdrawal credentials to compounding 0x02 credentials, which lifts the 32 ETH effective balance cap. Only requests that the consensus layer processed successfully are returned.
+
+Parameters:
+
+- `slot` (path, required, integer): Slot number to fetch (>= 0). Unlike the block endpoints this endpoint does not accept the `latest` keyword. e.g. `13256120`
+- `offset` (query, optional, integer): Number of requests to skip. Negative values are treated as 0. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of requests to return. Defaults to 100. Values above the page size, zero, or values smaller than `offset` are replaced by the server default of 100 requests per page. e.g. `100`
+
+Responses:
+
+- `200`: The switch-to-compounding requests of the slot are returned in the `data` array. The array is empty when the block contained no requests.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APISwitchToCompoundingRequestResponse)>
+- `400`: The request is invalid (for example a malformed slot or an unknown validator identifier).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/validator/{indexOrPubkey}/consolidation_requests: Consolidation requests of a validator
+
+- operationId: `listValidatorConsolidationRequests`
+- tag: Execution Requests
+
+Retrieve the EIP-7251 consolidation requests a validator took part in, either as the source (balance moved away) or as the target (balance received). The endpoint accepts a comma-separated list of validator indices and public keys and returns the requests newest first.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or 0x-prefixed BLS public keys. The number of identifiers is capped by your plan (100 by default). e.g. `1,2,3`
+- `offset` (query, optional, integer): Number of requests to skip. Negative values are treated as 0. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of requests to return. Defaults to 100. Values above the page size, zero, or values smaller than `offset` are replaced by the server default of 100 requests per page. e.g. `100`
+
+Responses:
+
+- `200`: The consolidation requests of the matching validators are returned in the `data` array, newest first.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIConsolidationRequestResponse)>
+- `400`: The request is invalid (for example a malformed slot or an unknown validator identifier).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/validator/{indexOrPubkey}/switch_to_compounding_requests: Switch to compounding requests of a validator
+
+- operationId: `listValidatorSwitchToCompoundingRequests`
+- tag: Execution Requests
+
+Retrieve the EIP-7251 switch-to-compounding requests of one or more validators, with the slot, block root, and the execution layer address that submitted each request. The endpoint accepts a comma-separated list of validator indices and public keys and returns the requests newest first.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or 0x-prefixed BLS public keys. The number of identifiers is capped by your plan (100 by default). e.g. `1,2,3`
+- `offset` (query, optional, integer): Number of requests to skip. Negative values are treated as 0. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of requests to return. Defaults to 100. Values above the page size, zero, or values smaller than `offset` are replaced by the server default of 100 requests per page. e.g. `100`
+
+Responses:
+
+- `200`: The switch-to-compounding requests of the matching validators are returned in the `data` array, newest first.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APISwitchToCompoundingRequestResponse)>
+- `400`: The request is invalid (for example a malformed slot or an unknown validator identifier).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
 
 ## Rocketpool
 
@@ -1524,6 +1748,8 @@ Responses:
 
 ## ENS
 
+ENS name and address resolution
+
 ### GET /api/v1/ens/lookup/{domain}: Resolve ens name or address
 
 - tag: ENS
@@ -1927,6 +2153,29 @@ Validator deposit included in a beacon block, with block inclusion metadata and 
 - `signature` (string): BLS signature over the deposit message (96 bytes; 0x-prefixed hex with 192 hex characters).
 - `withdrawalcredentials` (string): 32-byte withdrawal credentials (0x-prefixed hex). Values beginning with 0x01 encode an ETH1 address; values beginning with 0x00 indicate BLS withdrawal credentials.
 
+### types.APIConsolidationRequestResponse
+
+EIP-7251 consolidation request processed in a beacon block. The source validator's balance is moved to the target validator.
+
+- `amount_consolidated` (integer): Amount moved from the source to the target validator, in gwei (1 gwei = 1e9 wei).
+- `block_root` (string): Root of the beacon block that processed this request (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that processed this request.
+- `request_index` (integer): Position of the request within the block's execution request list.
+- `source_index` (integer): Validator index whose balance was consolidated away.
+- `target_index` (integer): Validator index that received the consolidated balance.
+
+### types.APIDepositRequestResponse
+
+EIP-7251 execution layer deposit request processed in a beacon block. Unlike the legacy deposit contract events, deposit requests are submitted through the execution layer and processed by the consensus layer in the block's request list.
+
+- `amount` (integer): Requested deposit amount in gwei (1 gwei = 1e9 wei).
+- `block_root` (string): Root of the beacon block that processed this request (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that processed this request.
+- `pubkey` (string): Beacon chain BLS public key of the validator being deposited to (0x-prefixed, 48-byte hex).
+- `request_index` (integer): Position of the request within the block's execution request list.
+- `signature` (string): BLS signature over the deposit message (0x-prefixed, 96-byte hex).
+- `withdrawal_credentials` (string): Withdrawal credentials for the new validator (0x-prefixed, 32-byte hex).
+
 ### types.APIProposerSlashingResponse
 
 - `block_index` (integer): 
@@ -1943,6 +2192,16 @@ Validator deposit included in a beacon block, with block inclusion metadata and 
 - `header2_slot` (integer): 
 - `header2_stateroot` (string): 
 - `proposerindex` (integer): 
+
+### types.APISwitchToCompoundingRequestResponse
+
+EIP-7251 switch-to-compounding request processed in a beacon block. It converts a validator with 0x01 withdrawal credentials to compounding 0x02 credentials.
+
+- `address` (string): Execution layer address that submitted the request, or the zero address when it could not be resolved from the execution layer.
+- `block_root` (string): Root of the beacon block that processed this request (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that processed this request.
+- `request_index` (integer): Position of the request within the block's execution request list.
+- `validator_index` (integer): Validator index that switched to compounding withdrawal credentials.
 
 ### types.APIVoluntaryExitResponse
 
@@ -2064,6 +2323,13 @@ Attestation inclusion effectiveness for a validator expressed as a normalized sc
 
 - `validatorindex` (integer): Validator index (>= 0).
 - `attestation_efficiency` (number): Normalized attestation effectiveness score (1.0 = best, 2.0 = worst). See top-level description for the formula. Computed for the most recently completed epoch.
+
+### types.APIAttestationEffectivenessResponse
+
+Normalized attestation inclusion effectiveness of a validator for the most recently completed epoch. Values are the share of the maximum possible attestation reward that the validator actually earned.
+
+- `attestation_efficiency` (number): Effectiveness between 0 and 1, where 1 means every attestation earned the maximum available reward.
+- `validatorindex` (integer): Validator index the effectiveness belongs to.
 
 ### types.ApiValidatorAttestationsResponse
 

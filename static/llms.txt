@@ -36,7 +36,7 @@ Treat any `status` that does not start with `OK` as an error. HTTP status codes
 
 ## Machine readable resources
 
-- [Full API reference](/llms-full.txt): every operation (43 in total) with
+- [Full API reference](/llms-full.txt): every operation (50 in total) with
   parameters, request bodies, response schemas and error envelopes. Load this when you
   need the exact shape of an endpoint.
 - [OpenAPI 3.0 specification](/openapi/bundled.yaml): the source both this file and the
@@ -56,6 +56,7 @@ Data related to consensus layer epochs
 
 - `GET /api/v1/epoch/{epoch}`: Epoch overview [operationId: getEpoch]
 - `GET /api/v1/epoch/{epoch}/slots`: Epoch slots [operationId: listEpochSlots]
+- `GET /api/v1/epoch/{epoch}/blocks`: Epoch blocks (deprecated alias) [operationId: listEpochBlocks]
 
 ### Slots
 
@@ -74,11 +75,12 @@ Data related to consensus layer slots
 Data related to consensus layer validators
 
 - `POST /api/v1/validator`: Validators overview (POST) [operationId: postValidators]
-- `GET /api/v1/validator/eth1/{eth1address}`: Validators by deposit address [operationId: getValidatorsByEth1Address]
+- `GET /api/v1/validator/eth1/{address}`: Validators by deposit address [operationId: getValidatorsByEth1Address]
 - `GET /api/v1/validator/stats/{index}`: Daily validator statistics [operationId: getValidatorDailyStats]
 - `GET /api/v1/validator/withdrawalCredentials/{withdrawalCredentialsOrEth1address}`: Validators by withdrawal credentials or address [operationId: getValidatorsByWithdrawalCredentials]
 - `GET /api/v1/validator/{indexOrPubkey}`: Validators overview [operationId: getValidators]
 - `GET /api/v1/validator/{indexOrPubkey}/attestationefficiency`: Attestation efficiency [operationId: getValidatorAttestationEfficiency]
+- `GET /api/v1/validator/{indexOrPubkey}/attestationeffectiveness`: Attestation effectiveness [operationId: getValidatorAttestationEffectiveness]
 - `GET /api/v1/validator/{indexOrPubkey}/attestations`: Validator attestations history [operationId: listValidatorAttestations]
 - `GET /api/v1/validator/{indexOrPubkey}/balancehistory`: Validator balance history [operationId: listValidatorBalanceHistory]
 - `GET /api/v1/validator/{indexOrPubkey}/blsChange`: BLS-to-execution credential changes [operationId: listValidatorBlsChanges]
@@ -102,6 +104,16 @@ Data related to validator rewards
 Data related to sync committees
 
 - `GET /api/v1/sync_committee/{period}`: Sync committee for a period [operationId: getSyncCommittee]
+
+### Execution Requests
+
+Execution layer requests processed by the consensus layer (EIP-7251 consolidations, deposits and compounding switches)
+
+- `GET /api/v1/slot/{slot}/consolidation_requests`: Consolidation requests for a slot [operationId: listSlotConsolidationRequests]
+- `GET /api/v1/slot/{slot}/deposit_requests`: Deposit requests for a slot [operationId: listSlotDepositRequests]
+- `GET /api/v1/slot/{slot}/switch_to_compounding_requests`: Switch to compounding requests for a slot [operationId: listSlotSwitchToCompoundingRequests]
+- `GET /api/v1/validator/{indexOrPubkey}/consolidation_requests`: Consolidation requests of a validator [operationId: listValidatorConsolidationRequests]
+- `GET /api/v1/validator/{indexOrPubkey}/switch_to_compounding_requests`: Switch to compounding requests of a validator [operationId: listValidatorSwitchToCompoundingRequests]
 
 ### Rocketpool
 
@@ -158,6 +170,8 @@ Miscellaneous data
 - `GET /api/v1/graffitiwall`: Graffiti wall pixels [operationId: getGraffitiWall]
 
 ### ENS
+
+ENS name and address resolution
 
 - `GET /api/v1/ens/lookup/{domain}`: Resolve ens name or address
 

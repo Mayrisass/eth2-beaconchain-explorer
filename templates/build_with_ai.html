@@ -78,19 +78,22 @@
     </div>
 
     <h2 class="h5 mt-4 mb-3">MCP server</h2>
-    <p class="small">The <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> server in the <code>mcp/</code> directory of the explorer repository exposes 32 tools: slots, epochs, validators, rewards, deposits, withdrawals, execution layer blocks and addresses, gas, sync committees, ETH.Store and ENS. Three of them are discovery tools, so an agent can search the OpenAPI spec and call any documented endpoint even when it has no dedicated tool.</p>
+    <p class="small">The <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> server in the <code>mcp/</code> directory of the explorer repository exposes 45 tools: slots, epochs, validators, rewards, execution requests, deposits, withdrawals, execution layer blocks and addresses, gas, sync committees, ETH.Store, Rocket Pool, charts and ENS. Four of them are discovery tools, so an agent can search the OpenAPI spec and call any documented endpoint even when it has no dedicated tool. Identical requests are cached for a minute, calls are throttled to the plan's rate limit, and 429 responses are retried with the server's <code>Retry-After</code>.</p>
 
-    <h3 class="h6 mt-4">1. Install</h3>
+    <h3 class="h6 mt-4">1. Get the server</h3>
+    <p class="small text-muted mb-1">From npm, no checkout needed:</p>
+    <pre class="ai-code-light">npx -y @beaconchain/mcp-server</pre>
+    <p class="small text-muted mt-3 mb-1">Or from this repository:</p>
     <pre class="ai-code-light">cd mcp &amp;&amp; npm install</pre>
 
     <h3 class="h6 mt-4">2. Register it with your MCP host</h3>
-    <p class="small text-muted">Claude Desktop (<code>claude_desktop_config.json</code>), Cursor (<code>~/.cursor/mcp.json</code>) and other hosts use the same format. Point <code>args</code> at the absolute path of <code>mcp/src/index.js</code>.</p>
+    <p class="small text-muted">Claude Desktop (<code>claude_desktop_config.json</code>), Cursor (<code>~/.cursor/mcp.json</code>) and other hosts use the same format. Use the package name, or the absolute path of <code>mcp/src/index.js</code> for a local checkout.</p>
     <pre class="ai-code">
 {
   "mcpServers": {
     "beaconchain": {
-      "command": "node",
-      "args": ["/absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js"],
+      "command": "npx",
+      "args": ["-y", "@beaconchain/mcp-server"],
       "env": {
         "BEACONCHAIN_API_KEY": "your_api_key"
       }
@@ -100,9 +103,17 @@
     >
 
     <p class="small text-muted mt-3">Claude Code users can add the server with one command:</p>
-    <pre class="ai-code-light">claude mcp add beaconchain -- node /absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js</pre>
+    <pre class="ai-code-light">claude mcp add beaconchain -- npx -y @beaconchain/mcp-server</pre>
 
-    <h3 class="h6 mt-4">3. Ask</h3>
+    <h3 class="h6 mt-4">3. Or run it over HTTP</h3>
+    <p class="small text-muted">Hosts that cannot spawn a process (web connectors, ChatGPT, shared team setups) can use the Streamable HTTP entry point instead. Every caller can bring their own API key via <code>Authorization: Bearer &lt;key&gt;</code> or <code>x-beaconchain-apikey</code>.</p>
+    <pre class="ai-code-light">
+docker build -f mcp/Dockerfile -t beaconchain-mcp .
+docker run --rm -p 3000:3000 -e BEACONCHAIN_API_KEY=your_api_key beaconchain-mcp
+# MCP endpoint: http://localhost:3000/mcp, health: /healthz</pre
+    >
+
+    <h3 class="h6 mt-4">4. Ask</h3>
     <ul class="small">
       <li>How many validators are waiting in the activation queue, and how much ETH is queued?</li>
       <li>What did validator 12345 earn over the last 50 epochs, broken down by reward type?</li>
@@ -145,6 +156,31 @@
             <td><code>BEACONCHAIN_OPENAPI_FILE</code></td>
             <td>fetched from the API host</td>
             <td>Use a local <code>static/openapi/bundled.yaml</code> copy for offline discovery tools.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_CACHE_TTL_MS</code></td>
+            <td><code>60000</code></td>
+            <td>Cache identical GET requests for this long. <code>0</code> disables the cache.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_RATE_LIMIT_PER_MINUTE</code></td>
+            <td><code>10</code></td>
+            <td>Client side throttle, matching the free tier. Raise it for paid plans, <code>0</code> disables it.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_MAX_RETRIES</code></td>
+            <td><code>2</code></td>
+            <td>Retries for 429, 5xx and network errors, honouring <code>Retry-After</code>.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_HTTP_PORT</code> / <code>_HOST</code></td>
+            <td><code>3000</code> / <code>0.0.0.0</code></td>
+            <td>Listen address of the HTTP entry point.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_HTTP_RATE_LIMIT_PER_MINUTE</code></td>
+            <td><code>60</code></td>
+            <td>Per IP request budget for the HTTP endpoint, <code>0</code> disables it.</td>
           </tr>
         </tbody>
       </table>

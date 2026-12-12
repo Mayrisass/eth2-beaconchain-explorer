@@ -1,0 +1,30 @@
+type: object
+description: >-
+  EIP-7251 switch-to-compounding request processed in a beacon block. It converts
+  a validator with 0x01 withdrawal credentials to compounding 0x02 credentials.
+properties:
+  address:
+    type: string
+    description: >-
+      Execution layer address that submitted the request, or the zero address when
+      it could not be resolved from the execution layer.
+    example: '0xb10edd6fa6067dba8d4326f1c8f0d1c791594f13'
+  block_root:
+    type: string
+    description: Root of the beacon block that processed this request (0x-prefixed, 32-byte hex).
+    example: '0x8a4c1e9ae2d3baf5a2b4d9eb5a0e0e3a1a1f9b0b8b19f2c2a41a2f8f0f3d2c1b'
+  block_slot:
+    type: integer
+    description: Slot number of the block that processed this request.
+    minimum: 0
+    example: 13256120
+  request_index:
+    type: integer
+    description: Position of the request within the block's execution request list.
+    minimum: 0
+    example: 2
+  validator_index:
+    type: integer
+    description: Validator index that switched to compounding withdrawal credentials.
+    minimum: 0
+    example: 1120967

@@ -44,6 +44,20 @@ info:
     curl -H 'apikey: <your_key>' https://beaconcha.in/api/v1/slot/1
 
     ```
+
+    ### Machine Readable Documentation
+
+    - **[/llms.txt](https://beaconcha.in/llms.txt):** short index of this API for AI
+    agents: authentication, rate limits, response format and every endpoint area.
+
+    - **[/llms-full.txt](https://beaconcha.in/llms-full.txt):** complete reference with
+    parameters, request bodies, response schemas and error envelopes.
+
+    - **[/openapi/bundled.yaml](https://beaconcha.in/openapi/bundled.yaml):** this
+    document, bundled into a single file.
+
+    - **[/build-with-ai](https://beaconcha.in/build-with-ai):** MCP server setup, so
+    agents can call the API as tools instead of raw HTTP requests.
   contact: {}
   version: '1.1'
 servers:
@@ -55,7 +69,7 @@ security:
   - ApiKeyAuthQuery: []
   - ApiKeyAuthHeader: []
 tags:
-  - name: Epoch
+  - name: Epochs
     description: Data related to consensus layer epochs
   - name: Slots
     description: Data related to consensus layer slots
@@ -65,6 +79,8 @@ tags:
     description: Data related to validator rewards
   - name: Sync Committees
     description: Data related to sync committees
+  - name: Execution Requests
+    description: Execution layer requests processed by the consensus layer (EIP-7251 consolidations, deposits and compounding switches)
   - name: Rocketpool
     description: Data related to the rocketpool protocol
   - name: ETH.Store®
@@ -75,7 +91,7 @@ tags:
     description: Data related to execution layer blocks
   - name: Gas
     description: Data related to gas prices
-  - name: Address
+  - name: Addresses
     description: Data related to ethereum addresses
   - name: Network
     description: Network data
@@ -83,6 +99,8 @@ tags:
     description: Miscellaneous data
   - name: User
     description: User data
+  - name: ENS
+    description: ENS name and address resolution
 paths:
   /api/healthz:
     $ref: paths/api_healthz.yaml
@@ -99,6 +117,8 @@ paths:
     $ref: paths/api_v1_epoch_{epoch}.yaml
   /api/v1/epoch/{epoch}/slots:
     $ref: paths/api_v1_epoch_{epoch}_slots.yaml
+  /api/v1/epoch/{epoch}/blocks:
+    $ref: paths/api_v1_epoch_{epoch}_blocks.yaml
   /api/v1/eth1deposit/{txhash}:
     $ref: paths/api_v1_eth1deposit_{txhash}.yaml
   /api/v1/ethstore/{day}:
@@ -117,9 +137,9 @@ paths:
     $ref: paths/api_v1_graffitiwall.yaml
   /api/v1/latestState:
     $ref: paths/api_v1_latestState.yaml
-  /api/v1/mobile/notify/register:
+  /api/v1/user/mobile/notify/register:
     x-internal: true
-    $ref: paths/api_v1_mobile_notify_register.yaml
+    $ref: paths/api_v1_user_mobile_notify_register.yaml
   /api/v1/rocketpool/stats:
     $ref: paths/api_v1_rocketpool_stats.yaml
   /api/v1/rocketpool/validator/{indexOrPubkey}:
@@ -132,8 +152,14 @@ paths:
     $ref: paths/api_v1_slot_{slot}_attesterslashings.yaml
   /api/v1/slot/{slot}/deposits:
     $ref: paths/api_v1_slot_{slot}_deposits.yaml
+  /api/v1/slot/{slot}/consolidation_requests:
+    $ref: paths/api_v1_slot_{slot}_consolidation_requests.yaml
+  /api/v1/slot/{slot}/deposit_requests:
+    $ref: paths/api_v1_slot_{slot}_deposit_requests.yaml
   /api/v1/slot/{slot}/proposerslashings:
     $ref: paths/api_v1_slot_{slot}_proposerslashings.yaml
+  /api/v1/slot/{slot}/switch_to_compounding_requests:
+    $ref: paths/api_v1_slot_{slot}_switch_to_compounding_requests.yaml
   /api/v1/slot/{slot}/voluntaryexits:
     $ref: paths/api_v1_slot_{slot}_voluntaryexits.yaml
   /api/v1/slot/{slot}/withdrawals:
@@ -169,8 +195,8 @@ paths:
     $ref: paths/api_v1_user_validator_{pubkey}_remove.yaml
   /api/v1/validator:
     $ref: paths/api_v1_validator.yaml
-  /api/v1/validator/eth1/{eth1address}:
-    $ref: paths/api_v1_validator_eth1_{eth1address}.yaml
+  /api/v1/validator/eth1/{address}:
+    $ref: paths/api_v1_validator_eth1_{address}.yaml
   /api/v1/validator/leaderboard:
     $ref: paths/api_v1_validator_leaderboard.yaml
   /api/v1/validator/stats/{index}:
@@ -182,12 +208,16 @@ paths:
     $ref: paths/api_v1_validator_{indexOrPubkey}.yaml
   /api/v1/validator/{indexOrPubkey}/attestationefficiency:
     $ref: paths/api_v1_validator_{indexOrPubkey}_attestationefficiency.yaml
+  /api/v1/validator/{indexOrPubkey}/attestationeffectiveness:
+    $ref: paths/api_v1_validator_{indexOrPubkey}_attestationeffectiveness.yaml
   /api/v1/validator/{indexOrPubkey}/attestations:
     $ref: paths/api_v1_validator_{indexOrPubkey}_attestations.yaml
   /api/v1/validator/{indexOrPubkey}/balancehistory:
     $ref: paths/api_v1_validator_{indexOrPubkey}_balancehistory.yaml
   /api/v1/validator/{indexOrPubkey}/blsChange:
     $ref: paths/api_v1_validator_{indexOrPubkey}_blsChange.yaml
+  /api/v1/validator/{indexOrPubkey}/consolidation_requests:
+    $ref: paths/api_v1_validator_{indexOrPubkey}_consolidation_requests.yaml
   /api/v1/validator/{indexOrPubkey}/deposits:
     $ref: paths/api_v1_validator_{indexOrPubkey}_deposits.yaml
   /api/v1/validator/{indexOrPubkey}/execution/performance:
@@ -198,6 +228,8 @@ paths:
     $ref: paths/api_v1_validator_{indexOrPubkey}_performance.yaml
   /api/v1/validator/{indexOrPubkey}/proposals:
     $ref: paths/api_v1_validator_{indexOrPubkey}_proposals.yaml
+  /api/v1/validator/{indexOrPubkey}/switch_to_compounding_requests:
+    $ref: paths/api_v1_validator_{indexOrPubkey}_switch_to_compounding_requests.yaml
   /api/v1/validator/{indexOrPubkey}/withdrawals:
     $ref: paths/api_v1_validator_{indexOrPubkey}_withdrawals.yaml
   /api/v1/validators/proposalLuck:
@@ -222,13 +254,14 @@ x-tagGroups:
       - Epochs
       - Slots
       - Validators
+      - Execution Requests
       - Rewards
       - Sync Committees
       - Rocketpool
       - ETH.Store®
   - name: Execution Layer
     tags:
-      - Validator Deposits
+      - Validator deposits
       - Blocks
       - Addresses
       - Gas
@@ -237,3 +270,4 @@ x-tagGroups:
       - Network
       - User
       - Misc
+      - ENS

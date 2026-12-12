@@ -246,6 +246,42 @@ export function createReadTools() {
       input: { slot: epochNumber('Slot number.') },
       path: (args) => `/api/v1/slot/${encodePath(args.slot)}/withdrawals`,
     }),
+    readTool({
+      name: 'get_slot_consolidation_requests',
+      title: 'Consolidation requests for a slot',
+      description:
+        'EIP-7251 consolidation requests processed in the block of one slot: the source validator whose balance moved, the target validator that received it, and the amount in gwei. Returns an empty array when the block contained no requests.',
+      input: {
+        slot: epochNumber('Slot number.'),
+        ...paging,
+      },
+      path: (args) => `/api/v1/slot/${encodePath(args.slot)}/consolidation_requests`,
+      query: (args) => ({ offset: args.offset, limit: args.limit }),
+    }),
+    readTool({
+      name: 'get_slot_deposit_requests',
+      title: 'Deposit requests for a slot',
+      description:
+        'EIP-7251 execution layer deposit requests processed in the block of one slot, with pubkey, withdrawal credentials, amount, and signature. Use this to follow deposits that have not produced a validator yet.',
+      input: {
+        slot: epochNumber('Slot number.'),
+        ...paging,
+      },
+      path: (args) => `/api/v1/slot/${encodePath(args.slot)}/deposit_requests`,
+      query: (args) => ({ offset: args.offset, limit: args.limit }),
+    }),
+    readTool({
+      name: 'get_slot_switch_to_compounding_requests',
+      title: 'Switch to compounding requests for a slot',
+      description:
+        'EIP-7251 switch-to-compounding requests processed in the block of one slot, which lift the 32 ETH cap by converting 0x01 credentials to 0x02.',
+      input: {
+        slot: epochNumber('Slot number.'),
+        ...paging,
+      },
+      path: (args) => `/api/v1/slot/${encodePath(args.slot)}/switch_to_compounding_requests`,
+      query: (args) => ({ offset: args.offset, limit: args.limit }),
+    }),
 
     /* --------------------------------------------------------------------- */
     /* validators                                                            */
@@ -413,6 +449,84 @@ export function createReadTools() {
       path: (args) => `/api/v1/validator/stats/${encodePath(args.index)}`,
       query: (args) => ({ start_day: args.start_day, end_day: args.end_day }),
     }),
+    readTool({
+      name: 'get_validator_consolidation_requests',
+      title: 'Consolidation requests of a validator',
+      description:
+        'Consolidation requests a validator took part in, either as the source or as the target, newest first.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+        ...paging,
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/consolidation_requests`,
+      query: (args) => ({ offset: args.offset, limit: args.limit }),
+    }),
+    readTool({
+      name: 'get_validator_switch_to_compounding_requests',
+      title: 'Switch to compounding requests of a validator',
+      description:
+        'Switch-to-compounding requests of one or more validators, with the slot, block root and the execution layer address that submitted each request.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+        ...paging,
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/switch_to_compounding_requests`,
+      query: (args) => ({ offset: args.offset, limit: args.limit }),
+    }),
+    readTool({
+      name: 'get_validator_attestation_effectiveness',
+      title: 'Attestation effectiveness',
+      description:
+        'Normalized attestation inclusion effectiveness (0 to 1) of one or more validators for the most recently completed epoch. 1 means every attestation earned the maximum available reward. Use attestationefficiency for the per-epoch history instead.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/attestationeffectiveness`,
+    }),
+    readTool({
+      name: 'get_validator_attestation_efficiency',
+      title: 'Attestation efficiency',
+      description:
+        'Per-epoch attestation efficiency history of one or more validators, normalized to the maximum possible attestation reward.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/attestationefficiency`,
+    }),
+    readTool({
+      name: 'get_validator_bls_changes',
+      title: 'BLS to execution credential changes',
+      description:
+        'BLS-to-execution credential change messages of one or more validators (the 0x00 to 0x01 change introduced by Capella), with the target execution address.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/blsChange`,
+    }),
+    readTool({
+      name: 'get_validator_execution_rewards',
+      title: 'Validator execution layer rewards',
+      description:
+        'Execution layer rewards of one or more validators: block proposal MEV, transaction fees and the relay that delivered the payload, per day.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey, comma separated for several validators.'),
+      },
+      path: (args) => `/api/v1/validator/${encodePath(args.indexOrPubkey)}/execution/performance`,
+    }),
+    readTool({
+      name: 'get_proposal_luck',
+      title: 'Proposal luck',
+      description:
+        'Compare the blocks a set of validators proposed with the number they were statistically expected to propose, as a luck ratio.',
+      input: {
+        validators: z
+          .array(z.string().min(1))
+          .min(1)
+          .describe('Validator indices and/or 0x-prefixed pubkeys, e.g. ["1", "2"].'),
+      },
+      path: '/api/v1/validators/proposalLuck',
+      query: (args) => ({ validators: args.validators.join(',') }),
+    }),
 
     /* --------------------------------------------------------------------- */
     /* execution layer and other                                             */
@@ -491,6 +605,57 @@ export function createReadTools() {
         domain: identifier('ENS name (vitalik.eth) or 0x-prefixed address.'),
       },
       path: (args) => `/api/v1/ens/lookup/${encodePath(args.domain)}`,
+    }),
+    readTool({
+      name: 'get_rocketpool_stats',
+      title: 'Rocket Pool network statistics',
+      description: 'Rocket Pool network statistics: total ETH staked, node and minipool counts and the rETH exchange rate.',
+      path: '/api/v1/rocketpool/stats',
+    }),
+    readTool({
+      name: 'get_rocketpool_validator',
+      title: 'Rocket Pool validator',
+      description: 'Rocket Pool metadata for one validator: owning node, minipool address and the node fee it pays.',
+      input: {
+        indexOrPubkey: identifier('Validator index or 0x-prefixed pubkey.'),
+      },
+      path: (args) => `/api/v1/rocketpool/validator/${encodePath(args.indexOrPubkey)}`,
+    }),
+    readTool({
+      name: 'get_chart',
+      title: 'Network chart data',
+      description:
+        'Time series behind the explorer charts: blocks, validators, staked ether, participation rate, balance distributions, deposits, withdrawals, gas usage and more. Returns the chart series with unix timestamps.',
+      input: {
+        chart: z
+          .enum([
+            'blocks',
+            'validators',
+            'staked_ether',
+            'average_balance',
+            'network_liveness',
+            'participation_rate',
+            'stake_effectiveness',
+            'balance_distribution',
+            'effective_balance_distribution',
+            'performance_distribution_365d',
+            'deposits',
+            'withdrawals',
+            'graffiti_wordcloud',
+            'pools_distribution',
+            'historic_pool_performance',
+            'avg_gas_used_chart_data',
+            'execution_burned_fees',
+            'block_gas_used',
+            'block_count_chart_data',
+            'block_time_avg_chart_data',
+            'avg_gas_limit_chart_data',
+            'avg_block_util_chart_data',
+            'tx_count_chart_data',
+          ])
+          .describe('Chart identifier, as used by the explorer charts.'),
+      },
+      path: (args) => `/api/v1/chart/${encodePath(args.chart)}`,
     }),
   ]
 }
