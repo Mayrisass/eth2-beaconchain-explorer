@@ -212,8 +212,10 @@ npm run record:fixtures          # writes test/fixtures/*.json
 npm test                         # replays them
 ```
 
-The `Record API fixtures` workflow runs the same command on demand and uploads the
-files; commit them afterwards. Without fixtures the replay tests skip.
+The `Record API fixtures` workflow runs the same command on demand (Actions > Record
+API fixtures > Run workflow), replays the payloads, commits them to the
+`fixtures/recorded-api` branch and opens a pull request for review. Without fixtures
+the replay tests skip.
 
 Layout:
 
@@ -242,7 +244,14 @@ One-time setup:
    and make sure `@beaconchain/mcp-server` is still free.
 2. Add a granular automation token for that org as the `NPM_TOKEN` repository secret.
 
-Per release:
+Per release, from the browser: **Actions > Publish MCP server > Run workflow**. The
+job refuses to run without `NPM_TOKEN`, refuses to publish a version that is already
+on the registry, publishes with provenance, then waits until the registry serves the
+new version and checks the published tarball matches the one built in CI. Set
+`release_tag` to also push the `mcp-v<version>` tag, and `dry_run` to exercise the
+whole path without touching the registry.
+
+From the terminal:
 
 ```bash
 cd mcp

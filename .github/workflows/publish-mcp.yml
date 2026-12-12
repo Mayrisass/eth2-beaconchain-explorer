@@ -5,6 +5,23 @@ on:
     tags:
       - 'mcp-v*'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and verify the package without publishing
+        type: boolean
+        default: false
+      release_tag:
+        description: Create and push the mcp-v<version> tag after publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -27,7 +44,76 @@ jobs:
         run: npm test
       - name: Check package contents
         run: npm pack --dry-run
-      - name: Publish
-        run: npm publish --access public
+      - name: Check credentials
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error title=NPM_TOKEN is not set::Create a granular npm token with read and write access to the package and save it as the NPM_TOKEN repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          npm whoami
+      - name: Check version
+        id: meta
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "@beaconchain/mcp-server@$version" version >/dev/null 2>&1; then
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Already published::@beaconchain/mcp-server@$version is on the registry, nothing to publish. Bump the version in mcp/package.json to release again."
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dry run
+        if: inputs.dry_run == true && steps.meta.outputs.should_publish == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --dry-run
+      - name: Publish
+        if: inputs.dry_run != true && steps.meta.outputs.should_publish == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance
+      - name: Verify on the registry
+        if: inputs.dry_run != true && steps.meta.outputs.should_publish == 'true'
+        run: |
+          version='${{ steps.meta.outputs.version }}'
+          published=''
+          for _ in $(seq 1 12); do
+            published=$(npm view "@beaconchain/mcp-server@$version" version 2>/dev/null || true)
+            [ "$published" = "$version" ] && break
+            sleep 10
+          done
+          if [ "$published" != "$version" ]; then
+            echo "::error title=Not visible on the registry::published $version but npm view never returned it"
+            exit 1
+          fi
+          expected=$(npm pack --dry-run --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0].unpackedSize))")
+          actual=$(npm view "@beaconchain/mcp-server@$version" dist.unpackedSize)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error title=Published tarball does not match::local $expected bytes, registry $actual bytes"
+            exit 1
+          fi
+          {
+            echo "Published [@beaconchain/mcp-server@$version](https://www.npmjs.com/package/@beaconchain/mcp-server/v/$version) - $actual bytes unpacked."
+            echo
+            echo '```bash'
+            echo "npx -y @beaconchain/mcp-server@$version"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tag the release
+        if: inputs.release_tag == true && inputs.dry_run != true && steps.meta.outputs.should_publish == 'true'
+        working-directory: .
+        run: |
+          set -euo pipefail
+          tag="mcp-v${{ steps.meta.outputs.version }}"
+          if git rev-parse "$tag" >/dev/null 2>&1; then
+            echo "$tag already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "@beaconchain/mcp-server ${{ steps.meta.outputs.version }}"
+          git push origin "$tag"
