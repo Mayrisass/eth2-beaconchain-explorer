@@ -13,7 +13,7 @@ import yaml from 'js-yaml'
 import { toResult } from '../src/server.js'
 import { ApiSpec } from '../src/spec.js'
 import { createReadTools } from '../src/tools.js'
-import { SPEC_FILE } from './helpers.js'
+import { SPEC_FILE, probeArgs } from './helpers.js'
 
 const document = yaml.load(await readFile(SPEC_FILE, 'utf8'))
 const spec = new ApiSpec(document)
@@ -28,15 +28,7 @@ const NOT_PATH_BASED = new Set([
   'get_validators',
 ])
 
-const PROBE = 'PROBE'
-/** Behaves like a string for path building and like an array for list parameters. */
-const probeValue = { toString: () => PROBE, join: () => PROBE, valueOf: () => PROBE }
-const probeArgs = new Proxy(
-  {},
-  {
-    get: (_target, property) => (typeof property === 'string' ? probeValue : undefined),
-  }
-)
+
 
 function recordingContext() {
   const calls = []

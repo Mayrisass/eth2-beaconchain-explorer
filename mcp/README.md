@@ -156,12 +156,64 @@ URL.
 - "Which validators deposited from address 0x… and are not active yet?"
 - "Compare the attestation effectiveness of these ten pubkeys: …"
 
+## Deploying the HTTP endpoint
+
+The container image is self-contained: it installs production dependencies, runs as
+the `node` user, exposes `/mcp` and probes `/healthz`.
+
+```bash
+docker build -f mcp/Dockerfile -t beaconchain-mcp .
+docker run --rm -p 3000:3000 \
+  -e BEACONCHAIN_API_KEY=your_api_key \
+  -e BEACONCHAIN_HTTP_RATE_LIMIT_PER_MINUTE=120 \
+  beaconchain-mcp
+```
+
+Managed platforms work the same way (the build context is the repository root):
+
+```bash
+# Google Cloud Run
+gcloud run deploy beaconchain-mcp \
+  --source . \
+  --dockerfile mcp/Dockerfile \
+  --port 3000 \
+  --set-env-vars BEACONCHAIN_API_KEY=your_api_key
+
+# Fly.io
+fly launch --dockerfile mcp/Dockerfile --internal-port 3000
+fly secrets set BEACONCHAIN_API_KEY=your_api_key
+```
+
+Notes for a public deployment:
+
+- The transport is stateless, so run as many replicas as you like - no sticky sessions.
+- Callers can bring their own key (`Authorization: Bearer <key>`); without one they
+  share the deployment key, so keep `BEACONCHAIN_HTTP_RATE_LIMIT_PER_MINUTE` sensible
+  for your plan.
+- Point the host at a testnet with `BEACONCHAIN_API_URL=https://hoodi.beaconcha.in` if
+  you do not want mainnet traffic.
+- Serve it over HTTPS. Credentials travel in headers, and MCP hosts require TLS.
+
 ## Development
 
 ```bash
 npm test          # unit, contract, stdio and HTTP tests (no network access needed)
 npm run pack:check
 ```
+
+### Fixtures from the real API
+
+`test/fixtures.test.js` can replay real responses, which catches upstream shape
+changes that the spec-derived tests cannot see. Recording needs egress to the API
+host, so it is a separate step:
+
+```bash
+npm run record:fixtures          # writes test/fixtures/*.json
+npm test                         # replays them
+```
+
+The `Record API fixtures` workflow runs the same command on demand and uploads the
+files; commit them afterwards. Without fixtures the replay tests skip.
 
 Layout:
 
@@ -181,9 +233,29 @@ document, which is what keeps the tool set and the published docs aligned.
 
 ## Publishing
 
-The package is published as `@beaconchain/mcp-server`. Bump `version`, tag
-`mcp-v<version>` and push the tag; `.github/workflows/publish-mcp.yml` runs the tests,
-checks the tarball contents and publishes with the `NPM_TOKEN` secret.
+The package is published as `@beaconchain/mcp-server` and validates as a public
+package (`npm publish --dry-run` builds a 33 kB tarball with 10 files).
+
+One-time setup:
+
+1. Create the `beaconchain` organisation on npm (https://www.npmjs.com/org/create)
+   and make sure `@beaconchain/mcp-server` is still free.
+2. Add a granular automation token for that org as the `NPM_TOKEN` repository secret.
+
+Per release:
+
+```bash
+cd mcp
+npm version patch          # or minor/major, commits the bump and the tag
+git push --follow-tags
+```
+
+Pushing an `mcp-v*` tag runs `.github/workflows/publish-mcp.yml`: tests, `npm pack
+--dry-run`, then `npm publish --access public`. To publish by hand instead:
+
+```bash
+cd mcp && npm publish --access public
+```
 
 ## Related
 
