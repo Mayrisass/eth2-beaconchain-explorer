@@ -41,6 +41,11 @@ jobs:
             -t '${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}' \
             -t '${{ steps.meta.outputs.image }}:latest' \
             .
+      - name: Install Dependencies for the smoke test
+        # scripts/smoke-http.mjs imports the tool table to compare it with what the
+        # container serves, so the runner needs the production dependencies too.
+        working-directory: mcp
+        run: npm ci --omit=dev
       - name: Start container
         run: |
           docker run -d --name mcp-smoke \

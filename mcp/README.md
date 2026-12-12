@@ -214,9 +214,14 @@ changes that the spec-derived tests cannot see. Recording needs egress to the AP
 host, so it is a separate step:
 
 ```bash
+export BEACONCHAIN_API_KEY=...   # free under Settings > API on beaconcha.in
 npm run record:fixtures          # writes test/fixtures/*.json
 npm test                         # replays them
 ```
+
+The key is not optional: unauthenticated requests from datacenter IPs get `401`/`403`
+from the API. Endpoints that still refuse (rate limits on that key) are reported and
+skipped, and the fixtures that did land are kept - pass `--strict` to fail instead.
 
 The `Record API fixtures` workflow runs the same command on demand (Actions > Record
 API fixtures > Run workflow), replays the payloads, commits them to the
