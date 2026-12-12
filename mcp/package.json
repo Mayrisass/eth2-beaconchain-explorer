@@ -1,18 +1,47 @@
 {
   "name": "@beaconchain/mcp-server",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0",
   "description": "Model Context Protocol server for the beaconcha.in Ethereum beacon chain API",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ethereum",
+    "beacon-chain",
+    "beaconchain",
+    "validators",
+    "claude"
+  ],
+  "homepage": "https://beaconcha.in/build-with-ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gobitfly/eth2-beaconchain-explorer.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/gobitfly/eth2-beaconchain-explorer/issues"
+  },
+  "license": "GPL-3.0-only",
   "type": "module",
   "bin": {
-    "beaconchain-mcp": "src/index.js"
+    "beaconchain-mcp": "src/index.js",
+    "beaconchain-mcp-http": "src/http.js"
   },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/*.test.js"
+    "start:http": "node src/http.js",
+    "test": "node --test test/*.test.js",
+    "pack:check": "npm pack --dry-run"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
