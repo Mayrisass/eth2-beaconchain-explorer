@@ -1,0 +1,155 @@
+{{ define "js" }}
+{{ end }}
+
+{{ define "css" }}
+  <style>
+    .ai-code {
+      background-color: #1e1c1f;
+      color: #e9e8e9;
+      border-radius: 4px;
+      font-size: 85%;
+      margin-bottom: 0;
+      padding: 1rem;
+      overflow-x: auto;
+    }
+
+    .ai-code-light {
+      background-color: #f6f5f4;
+      color: #121212;
+      border-radius: 4px;
+      font-size: 85%;
+      margin-bottom: 0;
+      padding: 0.75rem 1rem;
+      overflow-x: auto;
+    }
+
+    .ai-resource-link {
+      font-family: monospace;
+      font-size: 90%;
+    }
+  </style>
+{{ end }}
+
+{{ define "content" }}
+  <div class="container mt-2 mb-5">
+    <div class="py-2 my-3">
+      <h1 class="h4 mb-1"><i class="fas fa-robot mr-2"></i>Build with AI</h1>
+      <p class="text-muted mb-0">Machine readable documentation and an MCP server, so AI agents and coding assistants can query the beaconcha.in API directly.</p>
+    </div>
+
+    <h2 class="h5 mt-4 mb-3">Machine readable docs</h2>
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 card-title mb-1"><i class="fas fa-list mr-2"></i>Index</h3>
+            <p class="card-text small text-muted mb-2">Authentication, rate limits, response envelope and every endpoint area in one short file. This is where an agent should start.</p>
+            <a href="/llms.txt" class="ai-resource-link">/llms.txt</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 card-title mb-1"><i class="fas fa-book-open mr-2"></i>Full reference</h3>
+            <p class="card-text small text-muted mb-2">Every operation with parameters, request bodies, response schemas, error envelopes and examples, generated from the OpenAPI spec.</p>
+            <a href="/llms-full.txt" class="ai-resource-link">/llms-full.txt</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 card-title mb-1"><i class="fas fa-file-code mr-2"></i>OpenAPI 3.0</h3>
+            <p class="card-text small text-muted mb-2">The single source of truth behind the docs, the reference text and the MCP server.</p>
+            <a href="/openapi/bundled.yaml" class="ai-resource-link">/openapi/bundled.yaml</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 card-title mb-1"><i class="fas fa-code mr-2"></i>Interactive docs</h3>
+            <p class="card-text small text-muted mb-2">Human oriented reference with a request runner, filter and search across every endpoint.</p>
+            <a href="/api/v1/docs" class="ai-resource-link">/api/v1/docs</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="h5 mt-4 mb-3">MCP server</h2>
+    <p class="small">The <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> server in the <code>mcp/</code> directory of the explorer repository exposes 32 tools: slots, epochs, validators, rewards, deposits, withdrawals, execution layer blocks and addresses, gas, sync committees, ETH.Store and ENS. Three of them are discovery tools, so an agent can search the OpenAPI spec and call any documented endpoint even when it has no dedicated tool.</p>
+
+    <h3 class="h6 mt-4">1. Install</h3>
+    <pre class="ai-code-light">cd mcp &amp;&amp; npm install</pre>
+
+    <h3 class="h6 mt-4">2. Register it with your MCP host</h3>
+    <p class="small text-muted">Claude Desktop (<code>claude_desktop_config.json</code>), Cursor (<code>~/.cursor/mcp.json</code>) and other hosts use the same format. Point <code>args</code> at the absolute path of <code>mcp/src/index.js</code>.</p>
+    <pre class="ai-code">
+{
+  "mcpServers": {
+    "beaconchain": {
+      "command": "node",
+      "args": ["/absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js"],
+      "env": {
+        "BEACONCHAIN_API_KEY": "your_api_key"
+      }
+    }
+  }
+}</pre
+    >
+
+    <p class="small text-muted mt-3">Claude Code users can add the server with one command:</p>
+    <pre class="ai-code-light">claude mcp add beaconchain -- node /absolute/path/to/eth2-beaconchain-explorer/mcp/src/index.js</pre>
+
+    <h3 class="h6 mt-4">3. Ask</h3>
+    <ul class="small">
+      <li>How many validators are waiting in the activation queue, and how much ETH is queued?</li>
+      <li>What did validator 12345 earn over the last 50 epochs, broken down by reward type?</li>
+      <li>Show the withdrawals of slot 12345678 and their recipient addresses.</li>
+      <li>Which validators deposited from address 0x... and are not yet active?</li>
+    </ul>
+
+    <h3 class="h6 mt-4">Configuration</h3>
+    <div class="table-responsive">
+      <table class="table table-sm small">
+        <thead>
+          <tr>
+            <th scope="col">Variable</th>
+            <th scope="col">Default</th>
+            <th scope="col">Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>BEACONCHAIN_API_URL</code></td>
+            <td><code>https://beaconcha.in</code></td>
+            <td>API base url, for example <code>https://hoodi.beaconcha.in</code> for testnet data.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_API_KEY</code></td>
+            <td>none</td>
+            <td>Optional API key, sent as the <code>apikey</code> header. The free tier works without one.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_TIMEOUT_MS</code></td>
+            <td><code>30000</code></td>
+            <td>Per request timeout.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_MAX_RESPONSE_CHARS</code></td>
+            <td><code>60000</code></td>
+            <td>Output budget per tool call; larger payloads are trimmed and report how to page.</td>
+          </tr>
+          <tr>
+            <td><code>BEACONCHAIN_OPENAPI_FILE</code></td>
+            <td>fetched from the API host</td>
+            <td>Use a local <code>static/openapi/bundled.yaml</code> copy for offline discovery tools.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small text-muted mb-0">Free tier requests are limited to 10 per minute per IP and responses are cached for 1 minute. See <a href="https://beaconcha.in/pricing">pricing</a> for higher limits.</p>
+  </div>
+{{ end }}

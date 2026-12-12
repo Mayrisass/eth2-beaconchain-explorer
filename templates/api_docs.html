@@ -91,6 +91,10 @@
 
 {{ define "content" }}
   <div class="container mt-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between border rounded p-3 mb-3 small">
+      <span><i class="fas fa-robot mr-2"></i>Building with an AI agent? Start with <a href="/llms.txt">llms.txt</a>, load <a href="/llms-full.txt">llms-full.txt</a> for the full reference, or use the <a href="/openapi/bundled.yaml">OpenAPI spec</a>.</span>
+      <a href="/build-with-ai" class="btn btn-sm btn-outline-secondary mt-2 mt-md-0">Build with AI</a>
+    </div>
     <div id="app"></div>
   </div>
 {{ end }}

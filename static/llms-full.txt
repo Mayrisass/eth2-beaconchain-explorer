@@ -1,0 +1,2237 @@
+# beaconcha.in API Documentation — full reference
+
+> Complete machine readable reference for the beaconcha.in REST API.
+> OpenAPI version: 3.0.4; API version: 1.1.
+> Operations: 43 across 14 tags.
+> Generated from static/openapi/bundled.yaml by scripts/generate-llms-txt.mjs - do not edit by hand.
+
+Every request below is relative to one of these base URLs:
+
+- https://beaconcha.in (Ethereum mainnet)
+- https://hoodi.beaconcha.in (Hoodi Ethereum testnet)
+
+## Introduction
+**Advanced and reliable API for accessing comprehensive Ethereum blockchain data.**
+
+- **Free Usage Policy:** The API is free to use under a fair use policy, with rate limits of 10 requests per minute per IP.
+- **Caching:** All responses are cached for 1 minute.
+- **Higher Usage Plans:** For higher usage plans, visit: [https://beaconcha.in/pricing](https://beaconcha.in/pricing). An API key is required to use these plans.
+
+### API Key Usage
+API keys can be obtained at [/user/settings](https://beaconcha.in/user/settings) and must be included in requests either as a query string parameter or in the request header.
+
+#### Example: Query String Parameter
+```bash
+curl https://beaconcha.in/api/v1/slot/1?apikey=<your_key>
+```
+
+#### Example: Request Header
+```bash
+curl -H 'apikey: <your_key>' https://beaconcha.in/api/v1/slot/1
+```
+
+## Epochs
+
+Data related to consensus layer epochs
+
+### GET /api/v1/epoch/{epoch}: Epoch overview
+
+- operationId: `getEpoch`
+- tag: Epochs
+
+Retrieve aggregate metrics and status for a beacon chain epoch. You can specify the epoch by number, or use the keywords `latest` (most recently processed epoch) or `finalized` (most recent epoch finalized by the consensus).
+
+Parameters:
+
+- `epoch` (path, required, string (one of: "latest", "finalized") | integer): The epoch to fetch. Provide an integer epoch number (>= 0), or one of the keywords `latest` or `finalized`.
+
+Responses:
+
+- `200`: The epoch was found and aggregate information is returned in the `data` field.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.APIEpochResponse)
+- `400`: The request is invalid (for example, an out-of-range epoch or malformed tag).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid epoch parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/epoch/{epoch}/slots: Epoch slots
+
+- operationId: `listEpochSlots`
+- tag: Epochs
+
+Retrieve all slots within a specific epoch, including per-slot block metadata such as proposer, roots, operation counts, sync committee participation, and execution payload details when available. You can specify the epoch by number, or use the keywords `latest` (most recently processed epoch) or `finalized` (most recent finalized epoch).
+
+Parameters:
+
+- `epoch` (path, required, string (one of: "latest", "finalized") | integer): The epoch to fetch. Provide an integer epoch number (>= 0), or one of the keywords `latest` or `finalized`.
+
+Responses:
+
+- `200`: The epoch was found and all slots for the epoch are returned in the `data` field as an array. Each item describes one slot.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APISlotResponse)>
+- `400`: The request is invalid (for example, an out-of-range epoch or malformed tag).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid epoch parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Slots
+
+Data related to consensus layer slots
+
+### GET /api/v1/slot/{slotOrHash}: Slot overview
+
+- operationId: `getSlot`
+- tag: Slots
+
+Retrieve a beacon chain slot by slot number or block root. You can also use the keywords `latest` (most recently processed slot) or `head` (slot of the current head block).
+
+Parameters:
+
+- `slotOrHash` (path, required, integer | string (one of: "latest", "head") | string): The slot to fetch. Provide an integer slot number (>= 0), the special tags `latest` or `head`, or a 0x-prefixed 32-byte block root hash (64 hex characters after 0x).
+
+Responses:
+
+- `200`: The slot was found and details are returned in the `data` field.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.APISlotResponse)
+- `400`: The request is invalid (for example, a malformed hash or negative slot).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid slot or hash parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/slot/{slot}/attestations: Attestations for a slot
+
+- operationId: `listSlotAttestations`
+- tag: Slots
+
+Retrieve all attestations included in the beacon block for a specific slot. You can provide a slot number or the keyword `latest` to fetch attestations from the most recently processed slot. The response lists each aggregated attestation with its source/target checkpoints, committee index, and the participating validators.
+
+Parameters:
+
+- `slot` (path, required, integer | string (one of: "latest")): The slot to fetch. Provide an integer slot number (>= 0) or the special tag `latest` for the most recently processed slot.
+
+Responses:
+
+- `200`: The slot was found and its attestations are returned in the `data` array. If the slot has no attestations, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIAttestationResponse)>
+- `400`: The request is invalid (for example, a negative slot or a slot in the future).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid slot parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/slot/{slot}/attesterslashings: Attester slashings for a slot
+
+- operationId: `listSlotAttesterSlashings`
+- tag: Slots
+
+Retrieve all attester slashing operations included in the beacon block for a specific slot. You can provide a slot number or the keyword `latest` to fetch from the most recently processed slot. Each item contains the two conflicting attestations that triggered the slashing and the block inclusion metadata.
+
+Parameters:
+
+- `slot` (path, required, integer | string (one of: "latest")): The slot to fetch. Provide an integer slot number (>= 0) or the special tag `latest` for the most recently processed slot.
+
+Responses:
+
+- `200`: The slot was found and its attester slashings are returned in the `data` array. If the slot has no attester slashings, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIAttesterSlashingResponse)>
+- `400`: The request is invalid (for example, a negative slot or a slot in the future).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid slot parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/slot/{slot}/deposits: Deposits for a slot
+
+- operationId: `listSlotDeposits`
+- tag: Slots
+
+Retrieve all validator deposit operations included in the beacon block for a specific slot. Deposits include the validator public key, withdrawal credentials, amount (gwei), and signature. Use pagination parameters to page through results when many deposits are present.
+
+Parameters:
+
+- `slot` (path, required, integer | string (one of: "latest")): The slot to fetch. Provide an integer slot number (>= 0) or the special tag `latest` for the most recently processed slot.
+- `offset` (query, optional, integer): Number of items to skip from the start of the result set. Use 0 for the first page. e.g. `0`
+- `limit` (query, optional, integer): Upper bound for the range of items to return. The effective page size is computed as min(100, limit - offset). Must be greater than `offset`. To request N items, set limit = offset + N. When omitted or out of range, the service uses offset + 100. e.g. `40`
+
+Responses:
+
+- `200`: The slot was found and its deposits are returned in the `data` array. If the slot has no deposits, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIDepositsResponse)>
+- `400`: The request is invalid (for example, a negative slot or malformed parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/slot/{slot}/proposerslashings: Proposer slashings
+
+- tag: Slots
+
+Returns the proposer slashings included in a specific slot
+
+Parameters:
+
+- `slot` (path, required, any): Slot
+
+Responses:
+
+- `200`: OK
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIProposerSlashingResponse)>
+- `400`: Bad Request
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/slot/{slot}/voluntaryexits: Voluntary exits for a slot
+
+- operationId: `listSlotVoluntaryExits`
+- tag: Slots
+
+Retrieve all voluntary exit operations included in the beacon block for a specific slot. A voluntary exit is a signed message from a validator indicating the epoch at which they choose to exit the active set.
+Provide a slot number or use the keyword `latest` to fetch from the most recently processed slot. The response lists each voluntary exit along with block inclusion metadata.
+
+Parameters:
+
+- `slot` (path, required, integer | string (one of: "latest")): The slot to fetch. Provide an integer slot number (>= 0) or the special tag `latest` for the most recently processed slot.
+
+Responses:
+
+- `200`: The slot was found and its voluntary exits are returned in the `data` array. If the slot has no voluntary exits, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIVoluntaryExitResponse)>
+- `400`: The request is invalid (for example, a negative slot or a slot in the future).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid slot parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/slot/{slot}/withdrawals: Withdrawals for a slot
+
+- operationId: `listSlotWithdrawals`
+- tag: Slots
+
+Retrieve all withdrawal operations included in the execution payload of the beacon block for a specific slot. A withdrawal moves ETH from the beacon chain to an execution-layer address after a validator has eligible balance.
+Provide a slot number or use the keyword `latest` to fetch from the most recently processed slot. The response lists each withdrawal with the recipient address, amount in gwei, the originating validator index, and the global withdrawal index.
+
+Parameters:
+
+- `slot` (path, required, integer | string (one of: "latest")): The slot to fetch. Provide an integer slot number (>= 0) or the special tag `latest` for the most recently processed slot.
+
+Responses:
+
+- `200`: The slot was found and its withdrawals are returned in the `data` array. If the slot has no withdrawals, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIWithdrawalResponse)>
+- `400`: The request is invalid (for example, a negative slot or a slot in the future).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block slot provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Validators
+
+Data related to consensus layer validators
+
+### POST /api/v1/validator: Validators overview (POST)
+
+- operationId: `postValidators`
+- tag: Validators
+
+Retrieve validator information by index or public key using a JSON request body.  Use this endpoint when the list of identifiers is too long for the GET path parameter.  Provide up to 100 identifiers (higher limits may apply to authenticated premium users)  as a comma-separated string in the `indicesOrPubkey` field. Each identifier must be  either a validator index (base-10 integer) or a 48-byte BLS public key as 0x-prefixed hex  (96 hex characters after 0x) or without the 0x prefix.
+
+Request body:
+
+Comma-separated list of validator indices and/or public keys to query (maximum 100 items by default).
+
+- `application/json` (object (types.DashboardRequest))
+  - `indicesOrPubkey` (string, required): Comma-separated list (no spaces) of validator identifiers. Each identifier must be either: - A validator index as a base-10 integer (for example, 652648) - A BLS public key as a 96-hex-character string with or without the 0x prefix (case-insensitive) Resolution and limits: - The server resolves public keys to validator indices before querying data. - The total number of identifiers must not exceed the server-enforced limit (default 100). - Identifiers that cannot be parsed or resolved result in HTTP 400.
+
+Responses:
+
+- `200`: Matching validators were retrieved successfully. The `data` field contains either a single validator object (when one identifier is provided/resolved) or an array of validator objects (when multiple identifiers are provided/resolved).
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIValidatorResponse)> | object (types.APIValidatorResponse)
+- `400`: The request is invalid (for example, malformed body, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/eth1/{eth1address}: Validators by deposit address
+
+- operationId: `getValidatorsByEth1Address`
+- tag: Validators
+
+Retrieve validators that have made deposits from a specific execution-layer address. The service inspects DepositContract events where the `from_address` equals the provided address and groups results by validator public key.
+Use this endpoint to identify validators funded by an address. ENS names are supported for the path parameter when they resolve to a 0x-prefixed address at request time.
+
+Parameters:
+
+- `eth1address` (path, required, string): Execution-layer address whose deposit transactions you want to inspect. Provide a 0x-prefixed, 20-byte hex string (40 hex characters after 0x). ENS names are accepted and resolved server-side when provided. e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
+- `limit` (query, optional, integer): Maximum number of records to return. Allowed range is 1 to 2000. Defaults to 2000. e.g. `100`
+- `offset` (query, optional, integer): Number of items to skip from the start of the result set. Use 0 for the first page. e.g. `0`
+
+Responses:
+
+- `200`: Matching validators were found. The `data` array contains one entry per unique validator public key that deposited from the specified address.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorEth1Response)>
+- `400`: The request is invalid (for example, a malformed address or out-of-range pagination parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid eth1 address provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/stats/{index}: Daily validator statistics
+
+- operationId: `getValidatorDailyStats`
+- tag: Validators
+
+Retrieve per-day statistics for a single validator by index. Use this endpoint to obtain balance snapshots (in gwei), duty counts (attestations, block proposals, sync committee), and deposit/withdrawal activity aggregated per beaconchain-day. When `start_day` is omitted, the API returns all days up to `end_day` (which defaults to the latest exported day).
+
+Parameters:
+
+- `index` (path, required, integer): Validator index to query (>= 0). e.g. `49949`
+- `end_day` (query, optional, integer): Last day index to include (inclusive). Defaults to the latest exported day. e.g. `1774`
+- `start_day` (query, optional, integer): First day index to include (inclusive). Must be less than or equal to `end_day`. When omitted, the API returns all days up to `end_day`. e.g. `1700`
+
+Responses:
+
+- `200`: Matching daily records were retrieved successfully. The `data` array contains one entry per day, ordered from newest to oldest.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorDailyStatsResponse)>
+- `400`: The request is invalid (for example, a malformed index, invalid `start_day` or `end_day`, or `start_day > end_day`).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator index",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/withdrawalCredentials/{withdrawalCredentialsOrEth1address}: Validators by withdrawal credentials or address
+
+- operationId: `getValidatorsByWithdrawalCredentials`
+- tag: Validators
+
+Retrieve validators whose withdrawal credentials match the provided value, or whose credentials correspond to the provided execution-layer address. You can specify either a 32-byte withdrawal credentials value or a 0x-prefixed Ethereum address. When you provide an address, the service derives the corresponding withdrawal credentials (prefix 0x01) and returns validators whose credentials equal that value.
+ENS names are accepted for the address form when they resolve to a 0x-prefixed address at request time. The lookup is case-insensitive and accepts inputs with or without the 0x prefix.
+
+Parameters:
+
+- `withdrawalCredentialsOrEth1address` (path, required, string): Withdrawal credentials (32 bytes; 0x-prefixed hex) or an execution-layer address (0x-prefixed, 20-byte hex). ENS names are accepted for the address form.
+- `limit` (query, optional, integer): Maximum number of validators to return. Defaults to 10. Allowed range is 1 to 200 for standard users; higher limits may be available to premium accounts. e.g. `100`
+- `offset` (query, optional, integer): Number of items to skip from the start of the result set. Use 0 for the first page. e.g. `0`
+
+Responses:
+
+- `200`: Matching validators were found. The `data` array contains one entry per validator whose withdrawal credentials equal the derived or provided value.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiWithdrawalCredentialsResponse)>
+- `400`: The request is invalid (for example, malformed credentials/address or database error).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid withdrawal credentials or eth1 address provided",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}: Validators overview
+
+- operationId: `getValidators`
+- tag: Validators
+
+Retrieve validator information by index or public key using a comma-separated list in the path parameter. Provide up to 100 identifiers (higher limits may apply to authenticated premium users). Each identifier must be either a validator index (base-10 integer) or a 48-byte BLS public key as 0x-prefixed hex (96 hex characters after 0x) or without the 0x prefix. Use the POST variant (`/api/v1/validator`) when the list is too long for a URL.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching validators were retrieved successfully. The `data` field contains either a single validator object (when one identifier is provided/resolved) or an array of validator objects (when multiple identifiers are provided/resolved).
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIValidatorResponse)> | object (types.APIValidatorResponse)
+- `400`: The request is invalid (for example, malformed identifier, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/attestationefficiency: Attestation efficiency
+
+- operationId: `getValidatorAttestationEfficiency`
+- tag: Validators
+
+Retrieve normalized attestation inclusion effectiveness for one or more validators. Provide a comma-separated list of validator indices or 0x-prefixed BLS pubkeys (up to the server-enforced limit; default 100).
+The score is computed for the most recently completed epoch and defined as: `score = 1 + (1 − percentage/100) = 2 − percentage/100`. A score of 1.0 indicates perfect effectiveness (100% inclusion); scores approach 2.0 as effectiveness worsens (0% inclusion).
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching validators were retrieved successfully. The `data` array contains one entry per validator with the normalized attestation effectiveness score.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorAttestationEfficiencyResponse)>
+- `400`: The request is invalid (for example, malformed identifier, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/attestations: Validator attestations history
+
+- operationId: `listValidatorAttestations`
+- tag: Validators
+
+Retrieve attestations observed for one or more validators within a bounded epoch window. By default, the service returns data for the last 100 epochs ending at the latest processed epoch. You can narrow the range with `startEpoch` and `endEpoch`, which must lie within `[latest-99, latest]` and satisfy `startEpoch <= endEpoch`.
+Each item represents a scheduled attestation duty for a validator and includes the slot attested to, the inclusion slot when observed, a status flag, and convenience week boundaries for grouping in UI charts.
+When `slim=true`, the response omits the `week`, `week_start`, `week_end`, and `committeeindex` properties from each item to reduce payload size.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+- `startEpoch` (query, optional, integer): Start epoch for the query window. Defaults to `latest - 99`. Must be within `[latest-99, latest]` and less than or equal to `endEpoch` when provided. e.g. `399260`
+- `endEpoch` (query, optional, integer): End epoch for the query window. Defaults to `latest`. Must be within `[startEpoch, latest]` when provided. e.g. `399359`
+- `slim` (query, optional, boolean): When true, return a slimmed response that excludes `week`, `week_start`, `week_end`, and `committeeindex` fields from each item. e.g. `true`
+
+Responses:
+
+- `200`: Matching attestations were retrieved successfully. The `data` array contains one entry per scheduled attestation for the specified validators within the requested epoch window. Items are sorted by epoch (descending) and then by validator index (ascending).
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorAttestationsResponse)>
+- `400`: The request is invalid (for example, malformed identifiers, out-of-range epochs, or too many identifiers).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/balancehistory: Validator balance history
+
+- operationId: `listValidatorBalanceHistory`
+- tag: Validators
+
+Retrieve per-epoch balance history for one or more validators. Provide a comma-separated list of validator indices or 0x-prefixed BLS pubkeys in the path parameter (up to the server-enforced limit; default 100).
+Use the optional query parameters to control the time window: - latest_epoch: the most recent epoch to include (defaults to the latest processed epoch) - offset: number of epochs to step back from latest_epoch before starting the window - limit: number of epochs to return (1..100, defaults to 100)
+The response contains one item per validator per epoch within the window, including the balance and effective balance in gwei, and week grouping metadata for downstream charting.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+- `latest_epoch` (query, optional, integer): Most recent epoch to include (inclusive). Defaults to the latest processed epoch. Must be less than or equal to the latest processed epoch. e.g. `54656`
+- `offset` (query, optional, integer): Number of epochs to skip backwards from `latest_epoch` before starting the window. Must be non-negative and not exceed `latest_epoch`. e.g. `0`
+- `limit` (query, optional, integer): Number of epochs to return in the window. Allowed range is 1 to 100. Defaults to 100. e.g. `50`
+
+Responses:
+
+- `200`: Balance history retrieved successfully. The `data` array contains one entry per validator per epoch within the requested window.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorBalanceHistoryResponse)>
+- `400`: The request is invalid (for example, malformed identifiers or invalid query parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/blsChange: BLS-to-execution credential changes
+
+- operationId: `listValidatorBlsChanges`
+- tag: Validators
+
+Retrieve on-chain BLS-to-execution credential change messages (EIP-4881 style) for one or more validators. Each item includes the slot and epoch of inclusion, the canonical block root, the validator’s BLS pubkey and signature over the change message, the original 0x00 withdrawal credentials, and the resulting 0x01 credentials (derived from the execution address).
+Provide validator identifiers as a comma-separated list in the path. The service accepts validator indices and 0x-prefixed BLS pubkeys (up to the server-enforced limit; default 100). If a provided pubkey does not resolve to a known validator index, the request fails with HTTP 400.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching BLS credential changes were retrieved successfully. The `data` array contains one entry per observed change event.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorBlsChangeResponse)>
+- `400`: The request is invalid (for example, malformed identifiers, too many identifiers, unresolved pubkeys, or database error).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/deposits: Validator deposits (execution layer)
+
+- operationId: `listValidatorDeposits`
+- tag: Validators
+
+Retrieve execution-layer deposit events associated with one or more validators. Provide a comma-separated list of validator indices or 0x-prefixed BLS pubkeys (up to the server-enforced limit; default 100).
+The response lists every DepositContract event observed for the specified validators, including deposit amount (gwei), validator public key, withdrawal credentials, and signature verification status. Use this endpoint to audit funding transactions for validators.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching deposits were retrieved successfully. The `data` array contains one entry per deposit event associated with any of the specified validators. If no deposits are found, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorDepositsResponse)>
+- `400`: The request is invalid (for example, malformed identifier, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/incomedetailhistory: Validator income detail history
+
+- operationId: `listValidatorIncomeDetailHistory`
+- tag: Validators
+
+Retrieve a per-epoch income breakdown for one or more validators over a bounded epoch window. Provide validator identifiers as a comma-separated list in the path parameter (indices or 0x-prefixed BLS pubkeys, up to the server-enforced limit; default 100).
+The window ends at `latest_epoch` (defaults to the latest finalized epoch) and spans `limit` epochs backwards. You can shift the window back in time by setting `offset`, which reduces `latest_epoch` by the given number of epochs. The response includes consensus-layer rewards/penalties in gwei and execution tips in wei (`tx_fee_reward_wei`).
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+- `latest_epoch` (query, optional, integer): Most recent epoch to include (inclusive). Defaults to the latest finalized epoch. Must be less than or equal to the latest finalized epoch at request time. e.g. `399359`
+- `offset` (query, optional, integer): Number of epochs to skip backwards from `latest_epoch` before starting the window. Must be non-negative and not exceed `latest_epoch`. e.g. `0`
+- `limit` (query, optional, integer): Number of epochs to return in the window. Allowed range is 1 to 100. Defaults to 100. e.g. `50`
+
+Responses:
+
+- `200`: Income details were retrieved successfully. The `data` array contains one entry per validator per epoch within the requested window. Items are sorted by epoch (descending) and then by validator index (ascending).
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorIncomeHistoryResponse)>
+- `400`: The request is invalid (for example, malformed identifiers or invalid query parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/proposals: Validator proposed blocks
+
+- operationId: `listValidatorProposals`
+- tag: Validators
+
+Retrieve beacon chain blocks proposed by one or more validators within a bounded epoch window. By default, the service returns proposals from the last 100 epochs ending at the latest processed epoch. You can page the window by setting the optional `epoch` query parameter to an upper bound (inclusive).
+The response includes per-block consensus metadata (roots, proposer, counts) and execution payload details when available. Execution fields are null for pre-Merge slots or blocks without an execution payload.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). Each identifier must be either a validator index (base-10 integer) or a 48-byte BLS public key as 0x-prefixed hex (96 hex characters after 0x) or without the 0x prefix. e.g. `1,2,3`
+- `epoch` (query, optional, integer): Upper bound for the epoch window (inclusive). Results include proposals from epochs in the range `[epoch-100, epoch]`. Defaults to the latest processed epoch when omitted. Must be a non-negative integer. e.g. `399359`
+
+Responses:
+
+- `200`: Matching proposals were retrieved successfully. The `data` array contains one item per block proposed by any of the specified validators within the requested epoch window.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorProposalsResponse)>
+- `400`: The request is invalid (for example, malformed identifiers, too many identifiers, or invalid epoch).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/withdrawals: Validator withdrawal history
+
+- operationId: `listValidatorWithdrawals`
+- tag: Validators
+
+Retrieve withdrawal operations attributed to one or more validators within a bounded epoch window. By default, the service returns data for the last 100 epochs ending at the latest processed epoch. You can set the optional `epoch` query parameter to move the 100-epoch window back in time (the window becomes `[epoch-99, epoch]`, clamped at 0 when `epoch < 99`).
+Each item includes the epoch and slot of inclusion, the canonical block root, the global withdrawal index, the validator index, the recipient execution address, and the amount in gwei.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+- `epoch` (query, optional, integer): Upper bound (inclusive) for the 100-epoch window used to fetch withdrawals. Defaults to the latest processed epoch when omitted. Must be a non-negative integer. e.g. `399359`
+
+Responses:
+
+- `200`: Matching withdrawals were retrieved successfully. The `data` array contains one item per withdrawal observed for any of the specified validators within the requested epoch window. If no withdrawals are found, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorWithdrawalResponse)>
+- `400`: The request is invalid (for example, malformed identifiers, too many identifiers, or no valid indices).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validators/proposalLuck: Proposal luck
+
+- tag: Validators
+
+Returns the proposal luck of a validator or a list of validators
+
+Parameters:
+
+- `validators` (query, required, string): Provide a comma separated list of validator indices or pubkeys e.g. `1,2,3`
+
+Responses:
+
+- `200`: OK
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiProposalLuckResponse)>
+- `400`: Bad Request
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+- `500`: Internal Server Error
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+### GET /api/v1/validators/queue: Validator activation and exit queue
+
+- operationId: `getValidatorsQueue`
+- tag: Validators
+
+Retrieve current queue metrics for validators awaiting activation (entering) and validators scheduled to exit (exiting). The response includes the number of validators in each queue, the total effective balance in gwei for each queue, and the total validator count known to the explorer. No parameters are required.
+
+Responses:
+
+- `200`: Queue metrics retrieved successfully. The `data` object contains counts and balances for entering and exiting validators.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.ApiValidatorQueueResponse)
+- `400`: The request is invalid or results could not be retrieved.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: could not retrieve db results",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Rewards
+
+Data related to validator rewards
+
+### GET /api/v1/validator/leaderboard: Validator performance leaderboard
+
+- operationId: `getValidatorLeaderboard`
+- tag: Rewards
+
+Retrieve the current top 100 validators ranked by 7-day consensus-layer rewards. This endpoint does not accept query parameters.
+
+Responses:
+
+- `200`: Leaderboard retrieved successfully. The `data` array contains one entry per validator with performance metrics.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorPerformanceResponse)>
+- `400`: The request is invalid or results could not be retrieved.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: could not retrieve db results",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/execution/performance: Execution layer rewards
+
+- operationId: `getValidatorExecutionPerformance`
+- tag: Rewards
+
+Retrieve execution-layer rewards (priority fees and MEV payments) for one or more validators over multiple lookback windows. Provide validator identifiers as a comma-separated list in the path parameter. The service accepts validator indices and 0x-prefixed BLS pubkeys (up to the server-enforced limit; default 100). Values are reported in wei.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching validators were retrieved successfully. The `data` array contains one item per validator with execution-layer reward totals for the last 1, 7, and 31 days, the last 365 days, and the cumulative sum since genesis when available.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorExecutionPerformanceResponse)>
+- `400`: The request is invalid (for example, malformed identifier, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/validator/{indexOrPubkey}/performance: Consensus-layer rewards
+
+- operationId: `getValidatorPerformance`
+- tag: Rewards
+
+Retrieve consensus-layer rewards for one or more validators over multiple lookback windows. Provide validator identifiers as a comma-separated list in the path parameter. The service accepts validator indices and 0x-prefixed BLS pubkeys (up to the server-enforced limit; default 100). Amounts are returned in gwei.
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated validator indices and/or public keys (maximum 100 items by default). e.g. `1,2,3`
+
+Responses:
+
+- `200`: Matching validators were retrieved successfully. The `data` array contains one item per validator with reward totals for the last 1, 7, 31, and 365 days, plus cumulative totals when available.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiValidatorPerformanceResponse)>
+- `400`: The request is invalid (for example, malformed identifier, too many identifiers, or unresolved pubkeys).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid validator-parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Sync Committees
+
+Data related to sync committees
+
+### GET /api/v1/sync_committee/{period}: Sync committee for a period
+
+- operationId: `getSyncCommittee`
+- tag: Sync Committees
+
+Retrieve the sync committee membership for a given sync period. The sync committee contains 512 validator indices that participate in light-client finality via sync committee signatures. The validators in the response are ordered by the sync-committee index (the position used when interpreting syncaggregate_bits in blocks).
+A sync period spans 256 consecutive epochs. Sync committees were introduced with the Altair upgrade. Requests for periods before Altair return an error because no sync committee exists for those periods. On Ethereum mainnet, Altair activated at epoch 74240 (period 290).
+
+Parameters:
+
+- `period` (path, required, string (one of: "latest", "next") | integer): The sync period to fetch. Provide a non-negative integer period index, or use one of the special tags: `latest` (current period) or `next` (the upcoming period if available).
+
+Responses:
+
+- `200`: The sync committee for the requested period was found. The `data` object contains the period index, the start and end epochs, and the list of 512 validator indices in committee order.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.APISyncCommitteeResponse)
+- `400`: The request is invalid (for example, a malformed period or a period before Altair).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid period parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Rocketpool
+
+Data related to the rocketpool protocol
+
+### GET /api/v1/rocketpool/stats: Rocket Pool network statistics
+
+- operationId: `getRocketpoolStats`
+- tag: Rocketpool
+
+Retrieve current Rocket Pool protocol statistics as observed by the explorer backend. Use this endpoint to monitor network-level metrics including node and minipool counts, rETH supply, rETH exchange rate and APR, claim interval timing, and protocol balances.
+Responses are cached for one minute and subject to the API's standard rate limits. You do not provide any request parameters for this endpoint.
+
+Responses:
+
+- `200`: Rocket Pool statistics retrieved successfully. The `data` object contains current Rocket Pool network metrics.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.APIRocketpoolStatsResponse)
+- `400`: The request is invalid.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid request",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/rocketpool/validator/{indexOrPubkey}: Get Rocket Pool validator metadata by index or pubkey
+
+- tag: Rocketpool
+
+Retrieve Rocket Pool–specific metadata for one or more Ethereum consensus validators.
+
+You provide a comma-separated list of validator identifiers in the path parameter. The
+server resolves each identifier to a validator index and returns the corresponding
+Rocket Pool minipool and node data.
+
+Response shape:
+- If you request a single validator, the response data field is a single object.
+- If you request multiple validators, the data field is an array of objects in no
+  guaranteed order.
+
+Use this endpoint to answer questions such as:
+- What is the current minipool status and node fee for a validator?
+- Has the node opted into the smoothing pool, and how much has been claimed or remains unclaimed?
+- What are the node’s RPL stake metrics (effective, min, max)?
+
+Parameters:
+
+- `indexOrPubkey` (path, required, string): Comma-separated list (no spaces) of validator identifiers to query. Each identifier may be either: - A validator index as a base-10 integer (for example, 652648) - A BLS public key as a 96-hex-character string with or without the 0x prefix (case-insensitive) Limits and resolution behavior: - You can pass up to a server-enforced per-request limit. The default limit is 100. - Public keys that cannot be resolved to an existing validator index cause the request to fail with HTTP 400. - Duplicate identifiers are de-duplicated internally. e.g. `1,2,3`
+
+Responses:
+
+- `200`: Successful response with Rocket Pool validator data.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.ApiRocketpoolValidatorResponse)
+- `400`: The request is invalid. This occurs when the identifier list exceeds the allowed limit or contains values that cannot be parsed or resolved to validator indices.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+## ETH.Store®
+
+Data related to the ETH.Store® metric
+
+### GET /api/v1/ethstore/{day}: ETH.Store daily aggregates
+
+- operationId: `getEthStoreByDay`
+- tag: ETH.Store®
+
+Retrieve ETH.Store® daily aggregate metrics that represent the average financial return validators achieved over a 24-hour period. A "beaconchain-day" is defined as the number of full days elapsed since chain genesis, computed as blocks grouped into periods of `(24 * 60 * 60) // SlotsPerEpoch // SecondsPerSlot` epochs.
+Use this endpoint to analyze validator returns, moving averages, and reward composition (consensus-layer vs. execution-layer fees) on a per-day basis.
+See https://github.com/gobitfly/eth.store for additional context.
+
+Parameters:
+
+- `day` (path, required, string (one of: "latest") | integer): The beaconchain-day to fetch. Provide an integer day index (>= 0), or the keyword `latest` for the most recently computed day.
+
+Responses:
+
+- `200`: The requested day was found and ETH.Store® aggregates are returned in the `data` array. This array contains a single record for the requested day.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIEthStoreResponse)>
+- `400`: The request is invalid (for example, an out-of-range day or malformed tag).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid day parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Validator deposits
+
+Data related to execution layer validator deposits
+
+### GET /api/v1/eth1deposit/{txhash}: Deposits by execution transaction hash
+
+- operationId: `getEth1DepositsByTxHash`
+- tag: Validator deposits
+
+Retrieve all beacon chain validator deposit events associated with a specific execution-layer transaction hash. This endpoint returns every deposit log decoded from the transaction, including deposit amount, validator public key, withdrawal credentials, and signature verification status.
+
+Parameters:
+
+- `txhash` (path, required, string): Execution-layer transaction hash to inspect. Provide tx hash as a 0x-prefixed hex string (64 hex characters after 0x). e.g. `0x3629639fe74ef981ff72ba2678130c700b779964e6c22fe42201445084e9d343`
+
+Responses:
+
+- `200`: The transaction was found and any associated deposit events are returned in the `data` array. If the transaction contains no deposit events, the array is empty.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.APIEth1TxDepositResponse)>
+- `400`: The request is invalid (for example, a malformed or non-hex transaction hash).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid tx hash parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Blocks
+
+Data related to execution layer blocks
+
+### GET /api/v1/execution/block/{blockNumber}: Execution block overview
+
+- operationId: `getExecutionBlocksByNumber`
+- tag: Blocks
+
+Retrieve one or more execution-layer blocks by block number. Provide block numbers as a comma-separated list in the `blockNumber` path segment (up to 100 values). The response includes per-block metadata, rewards, consensus linkage, and relay information when available.
+
+Parameters:
+
+- `blockNumber` (path, required, array<integer>): One or more execution block numbers as a comma-separated list. Each item must be a non-negative integer. A maximum of 100 block numbers is allowed per request.
+
+Responses:
+
+- `200`: Matching blocks were found. The `data` array contains one item per retrieved block. If a provided block number is not found, it is omitted from the result.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ExecutionBlockApiResponse)>
+- `400`: The request is invalid (for example, malformed numbers or more than 100 values).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid block number",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/execution/{addressIndexOrPubkey}/produced: Execution blocks produced by fee recipient, proposer index, or pubkey
+
+- operationId: `listExecutionProducedBlocks`
+- tag: Blocks
+
+Retrieve execution-layer blocks attributed to one or more producers. You can filter by fee recipient address (execution coinbase), beacon-chain proposer index, or validator public key. Provide one or more identifiers as a comma-separated list in the `addressIndexOrPubkey` path segment.
+You may mix identifiers, but mixing with a non-zero `offset` can skip items because pagination is applied after merging results. Limits: up to 20 fee recipient addresses and up to 100 proposer indices or pubkeys per request. ENS names are supported for addresses.
+
+Parameters:
+
+- `addressIndexOrPubkey` (path, required, array<string | integer>): Comma-separated list of producers to query. Each item may be: - a fee recipient address (0x-prefixed, 20-byte hex, or a valid ENS name), - a proposer index (non-negative integer), or - a validator public key (0x-prefixed, 48-byte BLS pubkey: 96 hex characters). Provide multiple items by separating them with commas. A maximum of 20 addresses and 100 indices/pubkeys is accepted per request.
+- `offset` (query, optional, integer): Number of items to skip from the start of the merged result set. Use 0 for the first page. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of blocks to return. Allowed range is 1 to 100. e.g. `20`
+- `sort` (query, optional, string (one of: "asc", "desc")): Sort order by execution block number. e.g. `desc`
+
+Responses:
+
+- `200`: Blocks were retrieved successfully. The `data` array contains one item per execution block produced by any of the specified producers, sorted according to the `sort` parameter.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ExecutionBlockApiResponse)>
+- `400`: The request is invalid (for example, a malformed address/pubkey or too many addresses provided).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid address, validator index or pubkey parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Gas
+
+Data related to gas prices
+
+### GET /api/v1/execution/gasnow: Current gas price recommendations
+
+- operationId: `getExecutionGasNow`
+- tag: Gas
+
+Retrieve current execution-layer fee recommendations and ETH price snapshot. The response provides four fee tiers expressed as wei per gas, each corresponding to a target inclusion time: rapid (≈15 seconds), fast (≈1 minute), standard (≈3 minutes), and slow (>10 minutes). The payload also includes a Unix millisecond timestamp and an ETH/USD price snapshot.
+
+Responses:
+
+- `200`: Current fee recommendations and price snapshot were retrieved successfully.
+  - body: `application/json` - types.GasNowPageData envelope; data: object {rapid, fast, standard, slow, timestamp, price, priceUSD}
+- `400`: The request is invalid.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: gasnow data is currently not available",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Addresses
+
+Data related to ethereum addresses
+
+### GET /api/v1/execution/address/{address}: Execution address balances
+
+- operationId: `getExecutionAddressBalances`
+- tag: Addresses
+
+Retrieve the native ETH balance and ERC-20 token balances for an Ethereum address. The response includes at most 200 distinct ERC-20 tokens. To fetch all tokens beyond this limit, call `/api/v1/execution/address/{address}/erc20tokens`.
+
+Parameters:
+
+- `address` (path, required, string): Ethereum account address to query. Provide a 0x-prefixed, 20-byte hex string (40 hexadecimal characters after 0x). e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
+- `token` (query, optional, string): Optional ERC-20 contract address to filter the result to a single token. Provide a 0x-prefixed, 20-byte hex address. e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
+
+Responses:
+
+- `200`: Balances were retrieved successfully. The `data` object contains the address, native ETH balance, and a list of ERC-20 token balances.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.ApiEth1AddressResponse)
+- `400`: The request is invalid (for example, a malformed address or token filter).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid address parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/execution/address/{address}/erc20tokens: ERC-20 token balances for an address
+
+- operationId: `listExecutionAddressERC20Tokens`
+- tag: Addresses
+
+Retrieve a paginated list of ERC-20 token balances for a specific Ethereum address. Use this endpoint to list all token balances when the number of tokens exceeds the 200-token limit returned by the summary endpoint `/api/v1/execution/address/{address}`. Use the `offset` and `limit` query parameters to paginate through the complete set.
+
+Parameters:
+
+- `address` (path, required, string): Ethereum account address to query. Provide a 0x-prefixed, 20-byte hex string (40 hexadecimal characters after 0x). e.g. `0xdAC17F958D2ee523a2206206994597C13D831ec7`
+- `offset` (query, optional, integer): Number of items to skip from the start of the result set. Use 0 for the first page. e.g. `0`
+- `limit` (query, optional, integer): Maximum number of tokens to return per page. Allowed range is 1 to 200. e.g. `50`
+
+Responses:
+
+- `200`: Tokens were retrieved successfully. The `data` array contains one entry per ERC-20 token for which a balance is available for the address.
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.ApiEth1AddressERC20TokenResponse)>
+- `400`: The request is invalid (for example, a malformed address or out-of-range pagination parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid address parameter",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Network
+
+Network data
+
+### GET /api/v1/latestState: Latest consensus and execution state
+
+- operationId: `getLatestState`
+- tag: Network
+
+Retrieve the latest known network state as observed by the explorer backend. The payload includes current slot and epoch numbers, the most recent finalized epoch, a finality delay indicator, a syncing flag, and display rates used for price conversions in the UI.
+
+Responses:
+
+- `200`: Latest state was retrieved successfully. The `data` object contains the current chain status and pricing context.
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.LatestState)
+- `400`: The request is invalid.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid request",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## Misc
+
+Miscellaneous data
+
+### GET /api/healthz: Explorer Health
+
+- tag: Misc
+
+Provides the health status of all modules of the explorer. This endpoint is useful for monitoring the availability and functionality of the explorer's components.
+- **Modules Monitored:** Includes monitoring of services such as `monitoring_app`, `monitoring_el_data`, `monitoring_services`, `monitoring_cl_data`, `monitoring_api`, `monitoring_redis`.
+- **Response Details:** Returns the status of each module. If all modules are operational, the response will indicate success. Otherwise, it will return an error with details about the failing modules.
+
+Responses:
+
+- `200`: All modules are healthy. Response format: ``` module monitoring_el_data: OK module monitoring_cl_data: OK module monitoring_redis: OK module monitoring_api: OK module monitoring_services: OK module monitoring_app: OK ```
+
+  ```json
+  "module monitoring_el_data: OK\nmodule monitoring_cl_data: OK\nmodule monitoring_redis: OK\nmodule monitoring_api: OK\nmodule monitoring_services: OK\nmodule monitoring_app: OK"
+  ```
+
+- `400`: Invalid request. Response format: ``` Bad request ```
+
+  ```json
+  "Bad request"
+  ```
+
+- `500`: Some modules are unhealthy. Response format: ``` module monitoring_el_data: ERROR module monitoring_cl_data: OK module monitoring_redis: ERROR module monitoring_api: OK module monitoring_services: OK module monitoring_app: ERROR ```
+
+  ```json
+  "module monitoring_el_data: ERROR\nmodule monitoring_cl_data: OK\nmodule monitoring_redis: ERROR\nmodule monitoring_api: OK\nmodule monitoring_services: OK\nmodule monitoring_app: ERROR"
+  ```
+
+### GET /api/healthz-loadbalancer: Explorer Availability
+
+- tag: Misc
+
+Health endpoint to monitor the operational status of the explorer (used for load balancer health checks)
+
+Responses:
+
+- `200`: Explorer is healthy. Response format: ``` OK. Last epoch is from 1m ago ```
+
+  ```json
+  "OK. Last epoch is from 1m ago"
+  ```
+
+- `400`: Invalid request. Response format: ``` Bad request ```
+
+  ```json
+  "Bad request"
+  ```
+
+- `500`: Explorer is unhealthy. Response format: ``` Internal server error: could not retrieve latest epoch from the db ```
+
+  ```json
+  "Internal server error: could not retrieve latest epoch from the db"
+  ```
+
+### GET /api/v1/chart/{chart}: Chart
+
+- tag: Misc
+
+Returns charts from the page https://beaconcha.in/charts as PNG
+
+Parameters:
+
+- `chart` (path, required, string (one of: "blocks", "validators", "staked_ether", "average_balance", "network_liveness", "participation_rate", "stake_effectiveness", "balance_distribution", "effective_balance_distribution", "performance_distribution_365d", "deposits", "withdrawals", "graffiti_wordcloud", "pools_distribution", "historic_pool_performance", "avg_gas_used_chart_data", "execution_burned_fees", "block_gas_used", "block_count_chart_data", "block_time_avg_chart_data", "avg_gas_limit_chart_data", "avg_block_util_chart_data", "tx_count_chart_data")): Chart Names e.g. `validators`
+
+Responses:
+
+- `200`: Chart PNG image generated successfully
+  - body: `image/png` - string
+- `400`: Bad Request - Invalid chart name or no data available
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid chart name",
+    "data": null
+  }
+  ```
+
+### GET /api/v1/graffitiwall: Graffiti wall pixels
+
+- operationId: `getGraffitiWall`
+- tag: Misc
+
+Retrieve pixels painted on the community graffiti wall within a rectangular area and a slot range. Coordinates are expressed in pixels with the origin at the top-left corner (x = 0, y = 0). Boundary coordinates are inclusive.
+If you do not provide a slot, the service returns pixels from the most recent 10,000 slots. You can expand the time window by setting `slot` (end of range) and optionally `startSlot` (start of range). When `startSlot` is omitted, it defaults to `slot - 10000`.
+Use `summarize=true` to receive only the final color per pixel within the requested slot range (end state). When `summarize=false` or omitted, the API returns the full sequence of changes within the range.
+
+Parameters:
+
+- `startx` (query, optional, integer): Inclusive start X coordinate (>= 0). If omitted, the full X range is used. e.g. `0`
+- `starty` (query, optional, integer): Inclusive start Y coordinate (>= 0). If omitted, the full Y range is used. e.g. `0`
+- `endx` (query, optional, integer): Inclusive end X coordinate (>= startx). If omitted, the full X range is used. e.g. `511`
+- `endy` (query, optional, integer): Inclusive end Y coordinate (>= starty). If omitted, the full Y range is used. e.g. `511`
+- `startSlot` (query, optional, integer): Start of the slot range (inclusive). Defaults to `slot - 10000` when omitted. e.g. `12754598`
+- `slot` (query, optional, integer): End of the slot range (inclusive). Defaults to the latest processed slot when omitted. e.g. `12764598`
+- `summarize` (query, optional, boolean): When true, return only the final state for each pixel within the requested rectangle and slot range. When false (default), return every change to pixels within the range.
+
+Responses:
+
+- `200`: Pixels were retrieved successfully. The `data` array contains one entry per painted pixel event (or one per pixel when `summarize=true`).
+  - body: `application/json` - types.ApiResponse envelope; data: array<object (types.GraffitiwallResponse)>
+- `400`: The request is invalid (for example, coordinates out of bounds or malformed slot parameters).
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: invalid area coordinates",
+    "data": null
+  }
+  ```
+
+- `500`: An unexpected server error occurred while processing your request.
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+  ```json
+  {
+    "status": "ERROR: internal server error",
+    "data": null
+  }
+  ```
+
+## ENS
+
+### GET /api/v1/ens/lookup/{domain}: Resolve ens name or address
+
+- tag: ENS
+
+Get the address for an ens name and vice versa. Returns and object with the ens name and address - if found.
+
+Parameters:
+
+- `domain` (path, required, string): domain can either be an ens name or an Etherum address e.g. `vitalik.eth`
+
+Responses:
+
+- `200`: OK
+  - body: `application/json` - types.ApiResponse envelope; data: object (types.EnsDomainResponse)
+- `400`: Bad Request
+  - body: `application/json` - types.ApiErrorResponse envelope; data: string
+
+## Data schemas
+
+Named schemas referenced by the operations above.
+
+### types.ApiErrorResponse
+
+Standard error envelope returned when a request fails.
+
+- `status` (string): Human-readable error indicator and message. The value begins with "ERROR:" followed by details.
+- `data` (string): Optional additional context for the error. Null in most cases.
+
+### types.ApiResponse
+
+Standard success envelope used by all API endpoints.
+
+- `status` (string (one of: "OK")): HTTP-independent status of the API operation. For successful responses this is always "OK".
+- `data` (any): Response payload specific to the endpoint.
+
+### types.EnsDomainResponse
+
+- `address` (string): Ethereum address in hex format with 0x prefix
+- `domain` (string): ENS domain name; may be empty if reverse record is not set
+
+### types.APIEpochResponse
+
+Aggregate metrics, counts, and status for a single beacon chain epoch.
+
+- `epoch` (integer): Epoch number you requested. An epoch groups a fixed number of consecutive slots (see chain config).
+- `ts` (string): The UTC timestamp at which this epoch started, in RFC 3339 format.
+- `finalized` (boolean): Indicates whether this epoch has been finalized by the consensus protocol. Finalized epochs will not be reverted under normal network operation.
+- `validatorscount` (integer): Total number of active validators in this epoch.
+- `averagevalidatorbalance` (integer): Average validator balance during this epoch, in gwei.
+- `totalvalidatorbalance` (integer): Sum of balances of all active validators during this epoch, in gwei.
+- `globalparticipationrate` (number): Share of eligible stake that attested on time in this epoch, as a fraction between 0 and 1.
+- `eligibleether` (integer): Total effective stake eligible to vote in this epoch, in gwei.
+- `votedether` (integer): Total amount of stake that actually voted in this epoch, in gwei.
+- `blockscount` (integer): Total number of slots in the epoch that contained a block (proposed, including orphaned).
+- `proposedblocks` (integer): Number of blocks proposed and included in the canonical chain during this epoch.
+- `missedblocks` (integer): Number of scheduled proposals that were missed (no block proposed) in this epoch.
+- `orphanedblocks` (integer): Number of blocks proposed but not part of the canonical chain (reorged/orphaned) in this epoch.
+- `scheduledblocks` (integer): Number of scheduled block proposals in this epoch. Typically equals the number of slots in an epoch.
+- `attestationscount` (integer): Number of attestation operations included across all blocks in this epoch.
+- `attesterslashingscount` (integer): Number of attester slashing operations included in this epoch.
+- `proposerslashingscount` (integer): Number of proposer slashing operations included in this epoch.
+- `depositscount` (integer): Number of validator deposit operations processed in this epoch.
+- `withdrawalcount` (integer): Number of withdrawal operations processed in this epoch.
+- `voluntaryexitscount` (integer): Number of voluntary exit operations processed in this epoch.
+- `rewards_exported` (boolean): Indicates whether per-validator reward details for this epoch have been exported and are available for querying.
+
+### primitives.NullableInteger
+
+- type: integer
+
+### primitives.NullableString
+
+- type: string
+
+### types.APISlotResponse
+
+Detailed representation of a beacon slot and its associated block and execution payload fields.
+
+- `attestationscount` (integer): Number of attestations included in this block
+- `attesterslashingscount` (integer): Number of attester slashing operations included in this block
+- `blockroot` (string): Hash tree root of the beacon block header (0x-prefixed hex)
+- `depositscount` (integer): Number of deposit operations included in this block
+- `epoch` (integer): Beacon chain epoch that contains this slot
+- `eth1data_blockhash` (string): Execution-layer block hash voted in the Eth1Data of this block (0x-prefixed hex)
+- `eth1data_depositcount` (integer): Cumulative number of deposits as reported in Eth1Data
+- `eth1data_depositroot` (string): Deposit tree root as reported in Eth1Data (0x-prefixed hex)
+- `exec_base_fee_per_gas` (integer): EIP-1559 base fee per gas for the embedded execution payload in wei per gas; null if no payload
+- `exec_block_hash` (string): Hash of the execution-layer block included as the payload; null if no payload
+- `exec_block_number` (integer): Number of the execution-layer block included as the payload; null if no payload
+- `exec_extra_data` (string): Extra data field from the execution block header (0x-prefixed hex); null if no payload
+- `exec_fee_recipient` (string): Fee recipient (coinbase) address of the execution payload; null if no payload
+- `exec_gas_limit` (integer): Gas limit of the execution payload block; null if no payload
+- `exec_gas_used` (integer): Gas used by the execution payload block; null if no payload
+- `exec_logs_bloom` (string): Logs bloom filter from the execution block header; null if no payload
+- `exec_parent_hash` (string): Parent hash of the execution payload block; null if no payload
+- `exec_random` (string): prevRandao (mixHash) value in the execution block header; null if no payload
+- `exec_receipts_root` (string): Receipts root of the execution payload block; null if no payload
+- `exec_state_root` (string): State root of the execution payload block; null if no payload
+- `exec_timestamp` (integer): Timestamp of the execution payload block (Unix seconds); null if no payload
+- `exec_transactions_count` (integer): Number of transactions included in the execution payload; null if no payload
+- `graffiti` (string): 32-byte graffiti field from the beacon block body as 0x-prefixed hex
+- `graffiti_text` (string): Graffiti rendered as UTF-8 text when printable; may be empty if not decodable
+- `parentroot` (string): Root of the parent beacon block header (0x-prefixed hex)
+- `proposer` (integer): Index of the validator that proposed this block
+- `proposerslashingscount` (integer): Number of proposer slashing operations included in this block
+- `randaoreveal` (string): Proposer's RANDAO reveal (BLS signature) contributing to beacon chain randomness (0x-prefixed hex)
+- `signature` (string): BLS signature of the beacon block header (0x-prefixed hex)
+- `slot` (integer): Beacon slot number of this block
+- `stateroot` (string): Root of the beacon state in the block header (0x-prefixed hex)
+- `status` (string): Block status code: '0' scheduled, '1' proposed (canonical), '2' missed, '3' orphaned
+- `syncaggregate_bits` (string): 512-bit bitfield (0x-prefixed hex) indicating which sync committee members participated; one bit per member.
+- `syncaggregate_participation` (number): Participation ratio of the sync committee for this block (0..1)
+- `syncaggregate_signature` (string): Aggregated BLS signature of the sync committee for this block (0x-prefixed hex)
+- `voluntaryexitscount` (integer): Number of voluntary exit operations included in this block
+- `withdrawalcount` (integer): Number of withdrawals included in the execution payload of this block
+
+### primitives.EthTxHash
+
+- type: string
+
+### types.APIEth1TxDepositResponse
+
+Details of a single validator deposit decoded from an execution-layer transaction.
+
+- `amount` (integer): Deposited amount in gwei (1 gwei = 1e9 wei).
+- `block_number` (integer): Execution-layer block number that included the transaction.
+- `block_ts` (integer): Block timestamp as Unix time in seconds (UTC).
+- `from_address` (string): Sender address funding the deposit (0x-prefixed, 20-byte hex Ethereum address).
+- `merkletree_index` (string): Merkle tree index of the deposit within the Ethereum deposit contract; 0x-prefixed hex-encoded uint64 as emitted in the DepositEvent log.
+- `publickey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `removed` (boolean): True if the associated log was removed due to an execution chain reorganization.
+- `signature` (string): BLS signature over the deposit message (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `tx_hash` (string): Hash of the execution transaction that carried the deposit (0x-prefixed 32-byte hex).
+- `tx_index` (integer): Index of the transaction within its block (0-based).
+- `tx_input` (string): Raw calldata of the transaction (0x-prefixed hex), containing the deposit payload for the DepositContract.
+- `valid_signature` (boolean): Indicates whether the deposit signature is valid for the provided public key and deposit message.
+- `withdrawal_credentials` (string): 32-byte withdrawal credentials (0x-prefixed hex). Usually starts with 0x01 for ETH1 address withdrawals or 0x00 for BLS withdrawals.
+
+### types.APIEthStoreResponse
+
+Daily ETH.Store® aggregates for a single beaconchain-day.
+
+- `day` (integer): Beaconchain-day index since genesis (>= 0). Typically one record per day.
+- `day_start` (string): Start timestamp (UTC) of the 24-hour period in RFC 3339 format.
+- `day_end` (string): End timestamp (UTC) of the 24-hour period in RFC 3339 format.
+- `apr` (number): Total annualized percentage rate for the day as a fraction (0..1), combining consensus-layer rewards and execution-layer fees.
+- `avgapr7d` (number): 7-day trailing average of total APR (0..1), centered on or including this day.
+- `avgapr31d` (number): 31-day trailing average of total APR (0..1), centered on or including this day.
+- `cl_apr` (number): Consensus-layer APR component only (0..1) for the day (attestations, proposals, sync committee, etc.).
+- `cl_avgapr7d` (number): 7-day trailing average of consensus-layer APR (0..1).
+- `cl_avgapr31d` (number): 31-day trailing average of consensus-layer APR (0..1).
+- `el_apr` (number): Execution-layer APR component only (0..1) for the day (e.g., priority fees, MEV). 0 for pre-Merge periods.
+- `el_avgapr7d` (number): 7-day trailing average of execution-layer APR (0..1).
+- `el_avgapr31d` (number): 31-day trailing average of execution-layer APR (0..1).
+- `consensus_rewards_sum_wei` (number): Total consensus-layer rewards accrued during the day across all validators, in wei.
+- `avgconsensus_rewards7d_wei` (number): 7-day trailing average of the daily consensus rewards sum, in wei.
+- `avgconsensus_rewards31d_wei` (number): 31-day trailing average of the daily consensus rewards sum, in wei.
+- `tx_fees_sum_wei` (number): Total execution-layer transaction fees (including priority fees and MEV tips) accrued during the day across all validators, in wei. 0 for pre-Merge periods.
+- `avgtx_fees7d_wei` (number): 7-day trailing average of the daily transaction fees sum, in wei; null when not applicable (e.g., pre-Merge).
+- `avgtx_fees31d_wei` (number): 31-day trailing average of the daily transaction fees sum, in wei; null when not applicable (e.g., pre-Merge).
+- `deposits_sum_wei` (number): Total amount of ETH deposited into the validator deposit contract during the day, in wei.
+- `effective_balances_sum_wei` (number): Sum of effective balances across all active validators at the end of the day, in wei.
+- `start_balances_sum_wei` (number): Sum of actual validator balances at the start of the day, in wei.
+- `end_balances_sum_wei` (number): Sum of actual validator balances at the end of the day, in wei.
+- `total_rewards_wei` (number): Total rewards earned during the day (consensus + execution), in wei.
+
+### primitives.EthAddress
+
+- type: string
+
+### types.ApiEth1AddressERC20TokenResponse
+
+ERC-20 token balance for the specified address.
+
+- `address` (string): ERC-20 token contract address (0x-prefixed, 20-byte hex).
+- `balance` (string): Token balance as a decimal string in token units; non-negative, no scientific notation. Precision follows the token's decimals.
+- `symbol` (string): Token symbol as defined by the ERC-20 contract.
+
+### types.ApiEth1AddressResponse
+
+Asset balances for a single execution-layer address, including native ETH and up to 200 ERC-20 token balances.
+
+- `address` (string): Ethereum account address (0x-prefixed, 20-byte hex; 40 hex characters after 0x).
+- `ether` (string): Native ETH balance as a decimal string in ETH units with up to 18 decimal places (non-negative, no scientific notation).
+- `tokens` (array<object (types.ApiEth1AddressERC20TokenResponse)>): List of ERC-20 token balances associated with the address. The list is limited to the first 200 tokens; use the dedicated tokens endpoint for larger result sets.
+
+### types.ExecBlockProposer
+
+Consensus-layer proposer information for the execution block.
+
+- `executionBlockNumber` (integer): Execution block number associated with this proposer record.
+- `proposerIndex` (integer): Index of the beacon chain validator that proposed the corresponding block.
+- `slot` (integer): Beacon slot at which the block was proposed.
+- `epoch` (integer): Beacon epoch containing the proposer slot.
+- `finalized` (boolean): Indicates whether the epoch containing this block has been finalized on the consensus layer.
+
+### types.RelayDataApiResponse
+
+MEV relay metadata associated with an execution block built via a relay.
+
+- `tag` (string): Identifier of the relay that delivered the block.
+- `builderPubkey` (string): 0x-prefixed hex-encoded public key of the block builder as reported by the relay.
+- `producerFeeRecipient` (string): Execution address designated to receive the builder’s fee (0x-prefixed, 20-byte hex address).
+
+### types.ExecutionBlockApiResponse
+
+Overview of an execution-layer block, including rewards, gas, parent links, and optional consensus/relay metadata.
+
+- `blockHash` (string): 0x-prefixed 32-byte Keccak hash of the execution block.
+- `blockNumber` (integer): Execution block number (>= 0).
+- `timestamp` (integer): Block timestamp as Unix time in seconds (UTC).
+- `blockReward` (integer): Total block reward attributed to the block in wei (sum of priority fees and any MEV reward considered in this API).
+- `blockMevReward` (integer): MEV payment amount attributed to this block in wei; 0 when no relay/bribe data is recorded.
+- `producerReward` (integer): Reward paid to the fee recipient (coinbase) in wei. Equals blockMevReward when present; otherwise equals blockReward.
+- `feeRecipient` (string): Fee recipient (coinbase) address that received the block’s reward (0x-prefixed, 20-byte hex address).
+- `gasLimit` (integer): Gas limit set for the block.
+- `gasUsed` (integer): Total gas used by all transactions in the block.
+- `baseFee` (integer): EIP-1559 base fee per gas in wei. 0 for pre-London blocks.
+- `txCount` (integer): Number of transactions included in the block.
+- `internalTxCount` (integer): Number of internal transactions (traces) attributed to the block.
+- `uncleCount` (integer): Number of ommers (uncles) referenced by the block. 0 for post-Merge PoS blocks.
+- `parentHash` (string): 0x-prefixed 32-byte Keccak hash of the parent execution block.
+- `uncleHash` (string): 0x-prefixed Keccak hash of the block’s ommers list (ommersHash).
+- `difficulty` (integer): Difficulty field from the execution header. 0 for PoS blocks, non-zero for PoW blocks.
+- `posConsensus` (object (types.ExecBlockProposer)): Consensus-layer proposer linkage for this execution block.
+- `relay` (object (types.RelayDataApiResponse)): MEV relay metadata when the block was delivered via a relay.
+- `consensusAlgorithm` (string (one of: "pos", "pow")): Consensus algorithm in effect for this block: "pos" for proof-of-stake (post-Merge) or "pow" for proof-of-work (pre-Merge).
+
+### types.GasNowPageData
+
+Fee recommendations and ETH price snapshot used by the GasNow view and API.
+
+- `code` (integer (one of: 200)): Application-level status code. 200 indicates success.
+- `data` (object): Container for gas price tiers and market data at the time of computation.
+
+### types.GraffitiwallResponse
+
+One painted pixel on the graffiti wall, including coordinates, color, and provenance.
+
+- `x` (integer): X coordinate of the pixel (>= 0). The origin (0,0) is the top-left corner of the canvas.
+- `y` (integer): Y coordinate of the pixel (>= 0). The origin (0,0) is the top-left corner of the canvas.
+- `color` (string): RGB color encoded as a 6-character uppercase hexadecimal string without a leading '#'.
+- `slot` (integer): Beacon chain slot number at which this pixel was painted.
+- `validator` (integer): Index of the validator who painted the pixel (the block proposer for the corresponding slot).
+
+### types.RatesPrice
+
+Compact price representation used in UI tickers for a specific fiat currency.
+
+- `symbol` (string): Fiat currency symbol corresponding to the price (e.g., $, €).
+- `roundPrice` (integer): Price rounded to the nearest integer amount in the fiat currency.
+- `truncPrice` (string): Abbreviated string representation (e.g., 4.3k) for compact displays.
+
+### types.Rates
+
+Currency and price metadata used by the UI to display values and perform conversions.
+
+- `tickerCurrency` (string): Fiat currency code used for the price ticker (ISO 4217 code, e.g., USD, EUR).
+- `tickerCurrencySymbol` (string): Symbol of the ticker fiat currency.
+- `selectedCurrency` (string): Primary asset selected for display in the UI (usually ETH).
+- `selectedCurrencySymbol` (string): Symbol used for the selected currency.
+- `mainCurrency` (string): Primary asset used for conversions and price displays (same as selectedCurrency in most deployments).
+- `mainCurrencySymbol` (string): Symbol used for the primary asset.
+- `mainCurrencyPrice` (number): Conversion rate of the primary asset to itself. This is 1 when mainCurrency equals the base asset (ETH).
+- `mainCurrencyPriceFormatted` (string): Formatted string representation of mainCurrencyPrice for UI display (may include separators or HTML markup).
+- `mainCurrencyKFormatted` (string): Abbreviated (thousands) representation of mainCurrencyPrice for compact displays.
+- `mainCurrencyTickerPrice` (number): Spot price of the primary asset in the ticker fiat currency.
+- `mainCurrencyTickerPriceFormatted` (string): Formatted string representation of mainCurrencyTickerPrice for UI display (may include thousands separators or HTML markup).
+- `mainCurrencyTickerPriceKFormatted` (string): Abbreviated (thousands) representation of mainCurrencyTickerPrice for compact displays.
+- `elCurrency` (string): Asset used when displaying values originating from the execution layer (typically ETH).
+- `elCurrencySymbol` (string): Symbol used for the execution-layer asset.
+- `elCurrencyPrice` (number): Conversion rate of the execution-layer asset to itself. This is 1 when elCurrency equals ETH.
+- `elCurrencyPriceFormatted` (string): Formatted string representation of elCurrencyPrice.
+- `elCurrencyKFormatted` (string): Abbreviated (thousands) representation of elCurrencyPrice.
+- `clCurrency` (string): Asset used when displaying values originating from the consensus layer (typically ETH).
+- `clCurrencySymbol` (string): Symbol used for the consensus-layer asset.
+- `clCurrencyPrice` (number): Conversion rate of the consensus-layer asset to itself. This is 1 when clCurrency equals ETH.
+- `clCurrencyPriceFormatted` (string): Formatted string representation of clCurrencyPrice.
+- `clCurrencyKFormatted` (string): Abbreviated (thousands) representation of clCurrencyPrice.
+- `mainCurrencyTickerPrices` (object): Map of fiat currency codes to compact price representations for the primary asset.
+
+### types.LatestState
+
+Snapshot of the latest beacon chain state along with pricing metadata used by the UI.
+
+- `lastProposedSlot` (integer): Highest slot number for which a block proposal has been observed and indexed.
+- `currentSlot` (integer): Latest processed slot number based on chain time as observed by the backend.
+- `currentEpoch` (integer): Epoch number corresponding to the current slot.
+- `currentFinalizedEpoch` (integer): Most recent epoch that has been finalized by the consensus protocol.
+- `finalityDelay` (integer): Number of epochs between the current epoch and the latest finalized epoch (currentEpoch - currentFinalizedEpoch). Always non-negative.
+- `syncing` (boolean): Indicates whether the backend is still catching up to the network head. When true, some values may lag behind real time.
+- `rates` (object (types.Rates)): Currency settings and price data used for value conversions in the UI.
+
+### types.APIRocketpoolStatsResponse
+
+Network-level Rocket Pool statistics as observed by the explorer backend.
+
+- `claim_interval_time` (string): Duration of the current Rocket Pool rewards claim interval, formatted as HH:MM:SS. Represents the length of the interval during which rewards accrue before the next checkpoint.
+- `claim_interval_time_start` (integer): Unix timestamp in seconds (UTC) when the current rewards claim interval started.
+- `current_node_demand` (number): Signed metric indicating current node demand in the Rocket Pool network. Positive values indicate demand for additional node capacity; negative values indicate surplus capacity. This value is provided by Rocket Pool contracts and is unitless.
+- `current_node_fee` (number): Current node commission fee as a fractional rate. For example, 0.05 equals a 5% node fee.
+- `effective_rpl_staked` (number): Total effective RPL stake across node operators, expressed in RPL token units with 18 decimals.
+- `minipool_count` (integer): Total number of Rocket Pool minipools tracked by the explorer.
+- `node_count` (integer): Total number of Rocket Pool node operators tracked by the explorer.
+- `node_operator_rewards` (number): Amount of RPL allocated to node operators for the current claim interval, expressed in RPL token units with 18 decimals.
+- `odao_member_count` (integer): Number of Rocket Pool Oracle DAO (oDAO) members.
+- `reth_apr` (number): Annualized percentage rate for rETH based on the change in the rETH exchange rate over the last 168 hours (7 days). Expressed as a fraction; for example, 0.0384 equals 3.84% APR.
+- `reth_exchange_rate` (number): Current rETH-to-ETH exchange rate. A value greater than 1.0 indicates that 1 rETH can be redeemed for more than 1 ETH.
+- `reth_supply` (number): Total rETH token supply in token units with 18 decimals.
+- `rpl_price` (integer): Current RPL price quoted in ETH, represented as a fixed-point integer with 18 decimals (wei per RPL).
+- `total_eth_balance` (number): Total ETH held by the Rocket Pool protocol (including staking and buffer), denominated in wei (1e18 wei = 1 ETH). Large values may not fit into 53-bit JavaScript integers.
+- `total_eth_staking` (number): Total ETH currently staked through Rocket Pool validators, denominated in wei (1e18 wei = 1 ETH). Large values may not fit into 53-bit JavaScript integers.
+
+### primitives.indicesOrPubkeys
+
+Comma-separated list (no spaces) of validator identifiers. Each identifier must be either: - A validator index as a base-10 integer (for example, 652648) - A BLS public key as a 96-hex-character string with or without the 0x prefix (case-insensitive) Resolution and limits: - The server resolves public keys to validator indices before querying data. - The total number of identifiers must not exceed the server-enforced limit (default 100). - Identifiers that cannot be parsed or resolved result in HTTP 400.
+
+- type: string
+
+### types.ApiRocketpoolValidatorResponse
+
+- `claimed_smoothing_pool` (integer): Total ETH from the smoothing pool that the node has already claimed across all intervals, in wei.
+- `effective_rpl_stake` (number): Effective RPL stake for the node after applying protocol caps, expressed in RPL tokens.
+- `index` (integer): Consensus validator index that this entry refers to.
+- `is_vacant` (boolean): Indicates that the minipool currently has no active validator assigned (vacant).
+- `minipool_address` (string): Ethereum address of the Rocket Pool minipool contract associated with the validator.
+- `minipool_deposit_type` (string): Minipool deposit configuration. One of "Full", "Half", or "Variable".
+- `minipool_node_fee` (number): Node commission rate for this minipool as a decimal fraction in the range [0, 1]. For example, 0.14 means 14%.
+- `minipool_status` (string): Current on-chain minipool status. Possible values include "Initialized", "Prelaunch", "Staking", "Withdrawable", and "Dissolved".
+- `minipool_status_time` (integer): Unix timestamp (seconds) when the minipool entered the current status.
+- `node_address` (string): Ethereum address of the Rocket Pool node operator that owns the minipool.
+- `node_deposit_balance` (integer): Amount of ETH contributed by the node to the minipool deposit, in wei.
+- `node_deposit_credit` (number): Node’s available ETH deposit credit used to form or expand minipools, in wei.
+- `node_max_rpl_stake` (number): Maximum RPL stake permitted for the node under protocol rules, in RPL tokens.
+- `node_min_rpl_stake` (number): Minimum required RPL stake for the node to remain compliant, in RPL tokens.
+- `node_refund_balance` (integer): ETH refundable to the node from the minipool, in wei.
+- `node_rpl_stake` (number): Current RPL stake held by the node, in RPL tokens.
+- `node_timezone_location` (string): IANA time zone identifier configured for the node (for example, "Etc/UTC").
+- `penalty_count` (integer): Number of penalties that have been recorded for this minipool.
+- `rpl_cumulative_rewards` (integer): Total RPL token rewards the node has already claimed across all intervals, in base units (10^18).
+- `smoothing_pool_opted_in` (boolean): Indicates whether the node is registered to receive smoothing pool distributions.
+- `unclaimed_rpl_rewards` (integer): RPL token rewards accrued by the node that have not yet been claimed, in base units (10^18).
+- `unclaimed_smoothing_pool` (integer): ETH from the smoothing pool that is currently unclaimed by the node, in wei.
+- `user_deposit_balance` (integer): Amount of ETH contributed by rETH users to the minipool deposit, in wei.
+- `version` (integer): Minipool contract version.
+
+### types.APIAttestationResponse
+
+Aggregated attestation included in a beacon block, with committee and checkpoint metadata.
+
+- `aggregationbits` (string): Bitfield indicating which committee members participated in this attestation. Encoded as 0x-prefixed hexadecimal representing the SSZ bitlist; one bit per member (1 = participated).
+- `beaconblockroot` (string): Root of the beacon block being voted on (head block) as referenced by the attestation data (0x-prefixed, 32-byte hex).
+- `block_index` (integer): Zero-based index of this attestation within the including block’s attestation list.
+- `block_root` (string): Root of the beacon block that included this attestation (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that included this attestation.
+- `committeeindex` (integer): Committee index within the epoch for the attestation’s slot (>= 0).
+- `signature` (string): Aggregated BLS signature over the attestation data (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `slot` (integer): Slot that this attestation attests to (attestation data slot).
+- `source_epoch` (integer): Source checkpoint epoch of the attestation (>= 0).
+- `source_root` (string): Root of the source checkpoint (0x-prefixed, 32-byte hex).
+- `target_epoch` (integer): Target checkpoint epoch of the attestation (>= 0).
+- `target_root` (string): Root of the target checkpoint (0x-prefixed, 32-byte hex).
+- `validators` (array<integer>): List of validator indices whose signatures are included in this aggregated attestation.
+
+### types.APIAttesterSlashingResponse
+
+Attester slashing operation included in a beacon block. Contains two conflicting attestations (attestation1 and attestation2) that prove a slashable offense, plus block inclusion metadata.
+
+- `attestation1_beaconblockroot` (string): Root of the beacon block being voted on by attestation1 (0x-prefixed, 32-byte hex).
+- `attestation1_index` (integer): Committee index within the epoch for attestation1 (>= 0).
+- `attestation1_indices` (array<integer>): List of validator indices whose signatures are included in attestation1.
+- `attestation1_signature` (string): Aggregated BLS signature over the attestation1 data (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `attestation1_slot` (integer): Slot that attestation1 attests to.
+- `attestation1_source_epoch` (integer): Source checkpoint epoch of attestation1 (>= 0).
+- `attestation1_source_root` (string): Root of the source checkpoint referenced by attestation1 (0x-prefixed, 32-byte hex).
+- `attestation1_target_epoch` (integer): Target checkpoint epoch of attestation1 (>= 0).
+- `attestation1_target_root` (string): Root of the target checkpoint referenced by attestation1 (0x-prefixed, 32-byte hex).
+- `attestation2_beaconblockroot` (string): Root of the beacon block being voted on by attestation2 (0x-prefixed, 32-byte hex).
+- `attestation2_index` (integer): Committee index within the epoch for attestation2 (>= 0).
+- `attestation2_indices` (array<integer>): List of validator indices whose signatures are included in attestation2.
+- `attestation2_signature` (string): Aggregated BLS signature over the attestation2 data (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `attestation2_slot` (integer): Slot that attestation2 attests to.
+- `attestation2_source_epoch` (integer): Source checkpoint epoch of attestation2 (>= 0).
+- `attestation2_source_root` (string): Root of the source checkpoint referenced by attestation2 (0x-prefixed, 32-byte hex).
+- `attestation2_target_epoch` (integer): Target checkpoint epoch of attestation2 (>= 0).
+- `attestation2_target_root` (string): Root of the target checkpoint referenced by attestation2 (0x-prefixed, 32-byte hex).
+- `block_index` (integer): Zero-based index of this attester slashing within the including block’s attester_slashings list.
+- `block_root` (string): Root of the beacon block that included this attester slashing (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that included this attester slashing.
+
+### types.APIDepositsResponse
+
+Validator deposit included in a beacon block, with block inclusion metadata and deposit data fields.
+
+- `amount` (integer): Deposited amount in gwei (1 gwei = 1e9 wei).
+- `block_index` (integer): Zero-based index of this deposit within the including block’s deposits list.
+- `block_root` (string): Root of the beacon block that included this deposit (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that included this deposit.
+- `proof` (string): SSZ Merkle proof for the deposit inclusion as 0x-prefixed hex; null when not recorded.
+- `publickey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `signature` (string): BLS signature over the deposit message (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `withdrawalcredentials` (string): 32-byte withdrawal credentials (0x-prefixed hex). Values beginning with 0x01 encode an ETH1 address; values beginning with 0x00 indicate BLS withdrawal credentials.
+
+### types.APIProposerSlashingResponse
+
+- `block_index` (integer): 
+- `block_root` (string): 
+- `block_slot` (integer): 
+- `header1_bodyroot` (string): 
+- `header1_parentroot` (string): 
+- `header1_signature` (string): 
+- `header1_slot` (integer): 
+- `header1_stateroot` (string): 
+- `header2_bodyroot` (string): 
+- `header2_parentroot` (string): 
+- `header2_signature` (string): 
+- `header2_slot` (integer): 
+- `header2_stateroot` (string): 
+- `proposerindex` (integer): 
+
+### types.APIVoluntaryExitResponse
+
+Voluntary exit operation included in a beacon block, with block inclusion metadata and exit message fields.
+
+- `block_index` (integer): Zero-based index of this voluntary exit within the including block’s voluntary_exits list.
+- `block_root` (string): Root of the beacon block that included this voluntary exit (0x-prefixed, 32-byte hex).
+- `block_slot` (integer): Slot number of the block that included this voluntary exit.
+- `epoch` (integer): Exit epoch declared by the validator in the voluntary exit message (>= 0).
+- `signature` (string): BLS signature over the voluntary exit message (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `validatorindex` (integer): Index of the validator that submitted the voluntary exit (>= 0).
+
+### types.APIWithdrawalResponse
+
+Withdrawal included in a beacon block's execution payload, with recipient, amount, and provenance.
+
+- `address` (string): Recipient execution-layer address (0x-prefixed, 20-byte hex; 40 hex characters after 0x).
+- `amount` (integer): Withdrawn amount in gwei (1 gwei = 1e9 wei).
+- `block_slot` (integer): Slot number of the block that included this withdrawal.
+- `validatorindex` (integer): Index of the validator whose balance was withdrawn (>= 0).
+- `withdrawalindex` (integer): Global sequential index assigned to this withdrawal (>= 0).
+
+### types.APISyncCommitteeResponse
+
+Sync committee membership for a single sync period. Includes the period index, the start and end epochs, and the 512 validator indices ordered by sync-committee index. The ordering matches the bit positions in `syncaggregate_bits` found in blocks.
+
+- `period` (integer): Sync period index (>= 0). Each period spans 256 consecutive epochs.
+- `start_epoch` (integer): Epoch at which the sync period begins. On Ethereum mainnet this equals `period * 256`.
+- `end_epoch` (integer): Epoch at which the sync period ends (inclusive). On Ethereum mainnet this equals `start_epoch + 255`.
+- `validators` (array<integer>): List of validator indices that form the sync committee for this period, ordered by sync-committee index (length 512 as per the consensus spec).
+
+### types.DashboardRequest
+
+Validator lookup request specifying validator indices and/or public keys.
+
+- `indicesOrPubkey` (string): Comma-separated list (no spaces) of validator identifiers. Each identifier must be either: - A validator index as a base-10 integer (for example, 652648) - A BLS public key as a 96-hex-character string with or without the 0x prefix (case-insensitive) Resolution and limits: - The server resolves public keys to validator indices before querying data. - The total number of identifiers must not exceed the server-enforced limit (default 100). - Identifiers that cannot be parsed or resolved result in HTTP 400.
+
+### types.APIValidatorResponse
+
+State and metadata for a single validator, including status, balances, epochs, and withdrawal summary.
+
+- `activation_eligibility_epoch` (integer): Epoch at which the validator became eligible for activation. Set to the FAR_FUTURE_EPOCH sentinel when not yet eligible.
+- `activation_epoch` (integer): Epoch at which the validator entered the active set. FAR_FUTURE_EPOCH when not yet active.
+- `balance` (integer): Current validator balance in gwei at the latest processed epoch for this response.
+- `effective_balance` (integer): Effective balance used for reward/penalty calculations in gwei (capped at 32,000,000,000 gwei).
+- `exit_epoch` (integer): Epoch at which the validator begins exiting. FAR_FUTURE_EPOCH when no exit is scheduled.
+- `last_attestation_slot` (integer): Most recent slot at which an attestation from this validator was observed in a canonical block.
+- `name` (string): Optional human-readable label associated with the validator. Empty string when not set.
+- `pubkey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `slashed` (boolean): True when the validator has been slashed.
+- `status` (string (one of: "active_online", "exiting_online", "slashing_online", "active_offline", "exiting_offline", "slashing_offline", "pending_initialized", "pending", "deposited", "exited", "slashed")): Current validator state. One of: active_online, exiting_online, slashing_online, active_offline, exiting_offline, slashing_offline, pending_initialized, pending, deposited, exited, slashed.
+- `validator_index` (integer): Validator index (>= 0).
+- `withdrawable_epoch` (integer): Epoch at which the validator’s balance becomes withdrawable after exit or slashing. FAR_FUTURE_EPOCH when not yet withdrawable.
+- `withdrawal_credentials` (string): 32-byte withdrawal credentials (0x-prefixed hex). Prefix 0x01 encodes an execution address; 0x00 indicates BLS withdrawal credentials.
+- `total_withdrawals` (integer): Cumulative amount withdrawn by this validator in gwei, including the latest exported day and canonical blocks of the current day.
+
+### types.ApiValidatorEth1Response
+
+Validator derived from deposit events funded by a specific execution-layer address.
+
+- `public_key` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `valid_signature` (boolean): True when the deposit signature validates against the public key and deposit message.
+- `validator_index` (integer): Validator index (>= 0) resolved from the public key; null when the public key has no assigned index.
+
+### types.ApiValidatorPerformanceResponse
+
+Consensus-layer performance metrics for a single validator over multiple lookback windows.
+
+- `balance` (integer): Current validator balance in gwei at the time of computation.
+- `performance1d` (integer): Net consensus-layer rewards over the last 1 day, in gwei. Negative values indicate net penalties.
+- `performance7d` (integer): Net consensus-layer rewards over the last 7 days, in gwei. Used for leaderboard ranking by default.
+- `performance31d` (integer): Net consensus-layer rewards over the last 31 days, in gwei.
+- `performance365d` (integer): Net consensus-layer rewards over the last 365 days, in gwei.
+- `performancetotal` (integer): Cumulative consensus-layer rewards since genesis (if available), in gwei. May be omitted by some endpoints.
+- `rank7d` (integer): Leaderboard rank computed using the 7-day performance window (1 = best).
+- `validatorindex` (integer): Validator index (>= 0).
+
+### types.ApiValidatorDailyStatsResponse
+
+Daily statistics for a single validator aggregated over a beaconchain-day. Includes balance snapshots (gwei), duty counts, and deposit/withdrawal sums.
+
+- `validatorindex` (integer): Validator index (>= 0).
+- `day` (integer): Beaconchain-day index since genesis (>= 0). A day spans 24 hours derived from chain time (SlotsPerEpoch × SecondsPerSlot).
+- `day_start` (string): Start timestamp (UTC) of the day in RFC 3339 format.
+- `day_end` (string): End timestamp (UTC) of the day in RFC 3339 format.
+- `start_balance` (integer): Validator balance at the start of the day, in gwei.
+- `end_balance` (integer): Validator balance at the end of the day, in gwei.
+- `min_balance` (integer): Minimum observed validator balance during the day, in gwei.
+- `max_balance` (integer): Maximum observed validator balance during the day, in gwei.
+- `start_effective_balance` (integer): Effective balance at the start of the day, in gwei.
+- `end_effective_balance` (integer): Effective balance at the end of the day, in gwei.
+- `min_effective_balance` (integer): Minimum observed effective balance during the day, in gwei.
+- `max_effective_balance` (integer): Maximum observed effective balance during the day, in gwei.
+- `proposed_blocks` (integer): Number of blocks proposed by this validator and included in the canonical chain during the day.
+- `missed_blocks` (integer): Number of scheduled block proposals this validator missed during the day.
+- `orphaned_blocks` (integer): Number of blocks proposed by this validator that were not part of the canonical chain (reorged/orphaned) during the day.
+- `missed_attestations` (integer): Number of attestation duties missed by this validator during the day.
+- `orphaned_attestations` (integer): Number of attestations from this validator recorded in non-canonical blocks during the day.
+- `attester_slashings` (integer): Number of attester slashing events attributed to this validator during the day.
+- `proposer_slashings` (integer): Number of proposer slashing events attributed to this validator during the day.
+- `deposits` (integer): Number of deposit operations recorded for this validator during the day.
+- `deposits_amount` (integer): Total amount deposited for this validator during the day, in gwei.
+- `withdrawals` (integer): Number of withdrawals credited to this validator during the day.
+- `withdrawals_amount` (integer): Total amount withdrawn from this validator during the day, in gwei.
+- `participated_sync` (integer): Number of sync committee signatures from this validator recorded during the day.
+- `missed_sync` (integer): Number of expected sync committee signatures that were not recorded during the day.
+- `orphaned_sync` (integer): Number of sync committee signatures from this validator recorded in non-canonical blocks during the day.
+
+### types.ApiWithdrawalCredentialsResponse
+
+Mapping of a validator’s public key to its index for a given withdrawal credentials lookup.
+
+- `publickey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `validatorindex` (integer): Validator index (>= 0).
+
+### types.ApiValidatorAttestationEfficiencyResponse
+
+Attestation inclusion effectiveness for a validator expressed as a normalized score. The score is computed from the underlying inclusion percentage as: score = 1 + (1 − percentage/100) = 2 − percentage/100. A score of 1.0 indicates perfect effectiveness (100% inclusion in the most recently completed epoch); a score approaching 2.0 indicates poor effectiveness (0% inclusion).
+
+- `validatorindex` (integer): Validator index (>= 0).
+- `attestation_efficiency` (number): Normalized attestation effectiveness score (1.0 = best, 2.0 = worst). See top-level description for the formula. Computed for the most recently completed epoch.
+
+### types.ApiValidatorAttestationsResponse
+
+Per-validator attestation record within an epoch window. Each item corresponds to a scheduled attestation duty for a specific validator and includes the slot attested to, the observed inclusion slot (when included), a status flag, and week-based grouping metadata used in UI charts.
+
+- `attesterslot` (integer): Slot number that the validator attested to (the source of the vote). Always non-negative.
+- `committeeindex` (integer): Committee index within the epoch for this attestation (>= 0). May be 0 when not recorded in this dataset.
+- `epoch` (integer): Epoch containing the attestation duty (>= 0).
+- `inclusionslot` (integer): Slot number of the beacon block that included the attestation when it was observed on-chain. Set to 0 when the attestation was not observed/included (missed).
+- `status` (integer): Attestation status flag. 1 indicates the attestation was observed and included on-chain; 0 indicates it was missed.
+- `validatorindex` (integer): Validator index (>= 0) to whom this attestation duty applies.
+- `week` (integer): Epoch-based week number computed as `epoch / (EpochsPerDay * 7)`.
+- `week_start` (string): Start timestamp (UTC, RFC 3339) of the week containing `epoch`.
+- `week_end` (string): End timestamp (UTC, RFC 3339) of the week containing `epoch`.
+
+### types.ApiValidatorBalanceHistoryResponse
+
+Per-epoch balance snapshot for a validator, including effective balance and week grouping metadata.
+
+- `balance` (integer): Validator balance in gwei at the end of the epoch.
+- `effectivebalance` (integer): Effective balance in gwei used for rewards/penalties (capped at 32,000,000,000 gwei when fully effective).
+- `epoch` (integer): Epoch number corresponding to this balance snapshot (>= 0).
+- `validatorindex` (integer): Validator index to whom this balance snapshot applies (>= 0).
+- `week` (integer): Epoch-based week number computed as `epoch / (EpochsPerDay * 7)`.
+- `week_start` (string): Start timestamp (UTC, RFC 3339) of the week containing `epoch`.
+- `week_end` (string): End timestamp (UTC, RFC 3339) of the week containing `epoch`.
+
+### types.ApiValidatorBlsChangeResponse
+
+On-chain record of a validator’s BLS-to-execution credential change. Includes consensus-layer inclusion metadata, the validator’s BLS pubkey and signature over the change message, the original 0x00 withdrawal credentials, and the new 0x01 credentials derived from the execution address.
+
+- `epoch` (integer): Epoch containing the block that included the credential change (>= 0).
+- `slot` (integer): Slot number of the beacon block that included the credential change (>= 0).
+- `blockroot` (string): 0x-prefixed 32-byte root of the including beacon block.
+- `validatorindex` (integer): Index of the validator that submitted the credential change (>= 0).
+- `bls_pubkey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `bls_signature` (string): BLS signature over the change message (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `address` (string): Execution-layer address encoded in the new 0x01 withdrawal credentials (0x-prefixed, 20-byte hex).
+- `withdrawalcredentials_0x00` (string): Original withdrawal credentials prior to the change (32 bytes; 0x-prefixed hex, starts with 0x00).
+- `withdrawalcredentials_0x01` (string): New withdrawal credentials after the change (32 bytes; 0x-prefixed hex, starts with 0x01 = 0x01 || 0x00..00 || address).
+
+### types.ApiValidatorDepositsResponse
+
+Execution-layer validator deposit event with execution metadata and deposit data fields.
+
+- `amount` (integer): Deposited amount in gwei (1 gwei = 1e9 wei).
+- `block_number` (integer): Execution-layer block number that included the transaction.
+- `block_ts` (integer): Block timestamp as Unix time in seconds (UTC).
+- `from_address` (string): Sender address funding the deposit (0x-prefixed, 20-byte hex Ethereum address).
+- `merkletree_index` (string): Merkle tree index of the deposit within the Ethereum deposit contract; 0x-prefixed hex-encoded uint64 as emitted in the DepositEvent log.
+- `publickey` (string): BLS12-381 validator public key (48 bytes; 0x-prefixed hex with 96 hex characters).
+- `removed` (boolean): True if the associated log was removed due to an execution chain reorganization.
+- `signature` (string): BLS signature over the deposit message (96 bytes; 0x-prefixed hex with 192 hex characters).
+- `tx_hash` (string): Hash of the execution transaction that carried the deposit (0x-prefixed 32-byte hex).
+- `tx_index` (integer): Index of the transaction within its block (0-based).
+- `tx_input` (string): Raw calldata of the transaction (0x-prefixed hex), containing the deposit payload for the DepositContract.
+- `valid_signature` (boolean): Indicates whether the deposit signature is valid for the provided public key and deposit message.
+- `withdrawal_credentials` (string): 32-byte withdrawal credentials (0x-prefixed hex). Values beginning with 0x01 encode an ETH1 address; values beginning with 0x00 indicate BLS withdrawal credentials.
+
+### types.ApiValidatorExecutionPerformanceResponse
+
+Execution-layer reward totals for a single validator over multiple lookback windows. Values represent net ETH earned from priority fees and MEV payments attributed to the validator’s proposals and are expressed in wei.
+
+- `performance1d` (integer): Net execution-layer rewards over the last 1 day, in wei.
+- `performance7d` (integer): Net execution-layer rewards over the last 7 days, in wei.
+- `performance31d` (integer): Net execution-layer rewards over the last 31 days, in wei.
+- `performance365d` (integer): Net execution-layer rewards over the last 365 days, in wei.
+- `performanceTotal` (integer): Cumulative execution-layer rewards since genesis (when available), in wei.
+- `validatorindex` (integer): Validator index (>= 0).
+
+### types.ApiValidatorIncomeHistory
+
+Detailed per-epoch income breakdown for a validator. Unless noted otherwise, all amounts are in gwei.
+
+- `attestation_head_reward` (integer): Reward from correct head vote in the attestation, in gwei.
+- `attestation_source_penalty` (integer): Penalty from incorrect/missed source vote, in gwei (non-positive; represented as unsigned magnitude when stored by some backends).
+- `attestation_source_reward` (integer): Reward from correct source vote in the attestation, in gwei.
+- `attestation_target_penalty` (integer): Penalty from incorrect/missed target vote, in gwei (non-positive; represented as unsigned magnitude when stored by some backends).
+- `attestation_target_reward` (integer): Reward from correct target vote in the attestation, in gwei.
+- `finality_delay_penalty` (integer): Penalty due to finality delays in the network (applies during periods with no finality), in gwei.
+- `proposals_missed` (integer): Number of scheduled block proposals the validator missed during this epoch.
+- `proposer_attestation_inclusion_reward` (integer): Proposer reward for including attestations, in gwei.
+- `proposer_slashing_inclusion_reward` (integer): Proposer reward for including a proposer slashing, in gwei.
+- `proposer_sync_inclusion_reward` (integer): Proposer reward for including a sync committee signature set, in gwei.
+- `slashing_penalty` (integer): Penalty due to being slashed or due to correlations, in gwei.
+- `slashing_reward` (integer): Reward earned from participating in a slashing (as whistleblower/aggregator), in gwei.
+- `sync_committee_penalty` (integer): Penalty from missed/incorrect sync committee participation, in gwei.
+- `sync_committee_reward` (integer): Reward from participating in the sync committee for the epoch, in gwei.
+- `tx_fee_reward_wei` (string): Execution-layer fee reward (priority fees and/or MEV payment) attributed to the validator for this epoch, as a decimal string in wei.
+
+### types.ApiValidatorIncomeHistoryResponse
+
+Per-epoch income detail entry for a validator, including consensus-layer reward/penalty breakdown and execution tips, with week grouping metadata.
+
+- `epoch` (integer): Epoch number this income record belongs to (>= 0).
+- `income` (object (types.ApiValidatorIncomeHistory)): Detailed per-epoch income breakdown for a validator. Unless noted otherwise, all amounts are in gwei.
+- `validatorindex` (integer): Validator index (>= 0).
+- `week` (integer): Epoch-based week number computed as `epoch / (EpochsPerDay * 7)`.
+- `week_start` (string): Start timestamp (UTC, RFC 3339) of the week containing `epoch`.
+- `week_end` (string): End timestamp (UTC, RFC 3339) of the week containing `epoch`.
+
+### types.ApiValidatorProposalsResponse
+
+Beacon block proposed by one of the specified validators, including consensus metadata (roots, proposer, operation counts) and execution payload fields when available. Execution fields are null for pre-Merge slots or blocks without an execution payload.
+
+- `attestationscount` (integer): Number of attestations included in this block.
+- `attesterslashingscount` (integer): Number of attester slashing operations included in this block.
+- `blockroot` (string): Hash tree root of the beacon block header (0x-prefixed hex).
+- `depositscount` (integer): Number of deposit operations included in this block.
+- `epoch` (integer): Beacon chain epoch that contains this slot.
+- `eth1data_blockhash` (string): Execution-layer block hash voted in the Eth1Data of this block (0x-prefixed hex).
+- `eth1data_depositcount` (integer): Cumulative number of deposits as reported in Eth1Data.
+- `eth1data_depositroot` (string): Deposit tree root as reported in Eth1Data (0x-prefixed hex).
+- `exec_base_fee_per_gas` (integer): EIP-1559 base fee per gas for the execution payload (wei per gas); null if no payload.
+- `exec_block_hash` (string): Hash of the execution-layer block included as the payload; null if no payload.
+- `exec_block_number` (integer): Number of the execution-layer block included as the payload; null if no payload.
+- `exec_extra_data` (string): Extra data field from the execution block header (0x-prefixed hex); null if no payload.
+- `exec_fee_recipient` (string): Fee recipient (coinbase) address of the execution payload; null if no payload.
+- `exec_gas_limit` (integer): Gas limit of the execution payload block; null if no payload.
+- `exec_gas_used` (integer): Gas used by the execution payload block; null if no payload.
+- `exec_logs_bloom` (string): Logs bloom filter from the execution block header; null if no payload.
+- `exec_parent_hash` (string): Parent hash of the execution payload block; null if no payload.
+- `exec_random` (string): prevRandao (mixHash) value in the execution block header; null if no payload.
+- `exec_receipts_root` (string): Receipts root of the execution payload block; null if no payload.
+- `exec_state_root` (string): State root of the execution payload block; null if no payload.
+- `exec_timestamp` (integer): Timestamp of the execution payload block (Unix seconds); null if no payload.
+- `exec_transactions_count` (integer): Number of transactions included in the execution payload; null if no payload.
+- `graffiti` (string): 32-byte graffiti field from the beacon block body as 0x-prefixed hex.
+- `graffiti_text` (string): Graffiti rendered as UTF-8 text when printable; may be empty if not decodable.
+- `parentroot` (string): Root of the parent beacon block header (0x-prefixed hex).
+- `proposer` (integer): Index of the validator that proposed this block.
+- `proposerslashingscount` (integer): Number of proposer slashing operations included in this block.
+- `randaoreveal` (string): Proposer's RANDAO reveal (BLS signature) contributing to beacon chain randomness (0x-prefixed hex).
+- `signature` (string): BLS signature of the beacon block header (0x-prefixed hex).
+- `slot` (integer): Beacon slot number of this block.
+- `stateroot` (string): Root of the beacon state in the block header (0x-prefixed hex).
+- `status` (string): Block status code: '0' scheduled, '1' proposed (canonical), '2' missed, '3' orphaned.
+- `syncaggregate_bits` (string): 512-bit bitfield (0x-prefixed hex) indicating which sync committee members participated; one bit per member.
+- `syncaggregate_participation` (number): Participation ratio of the sync committee for this block (0..1).
+- `syncaggregate_signature` (string): Aggregated BLS signature of the sync committee for this block (0x-prefixed hex).
+- `voluntaryexitscount` (integer): Number of voluntary exit operations included in this block.
+
+### types.ApiValidatorWithdrawalResponse
+
+Withdrawal credited to a validator and included in a beacon block's execution payload.
+
+- `epoch` (integer): Epoch containing the block that included this withdrawal (>= 0).
+- `slot` (integer): Slot number of the beacon block that included this withdrawal (>= 0).
+- `blockroot` (string): 0x-prefixed 32-byte root of the including beacon block.
+- `withdrawalindex` (integer): Global sequential index assigned to this withdrawal (>= 0).
+- `validatorindex` (integer): Index of the validator whose balance was withdrawn (>= 0).
+- `address` (string): Recipient execution-layer address (0x-prefixed, 20-byte hex; 40 hex characters after 0x).
+- `amount` (integer): Withdrawn amount in gwei (1 gwei = 1e9 wei).
+
+### types.ApiProposalLuckResponse
+
+- `average_proposal_interval` (number): The average slot interval between proposals for the given set of validators
+- `next_proposal_estimate_ts` (integer): The estimated timestamp of the next proposal
+- `proposal_luck` (number): The proposal luck for the given set of validators as a percentage
+- `time_frame_name` (string): The timeframe for which the luck is calculated
+
+### types.ApiValidatorQueueResponse
+
+Current validator activation and exit queue metrics at the time of the request.
+
+- `beaconchain_entering` (integer): Number of validators currently in the activation queue (awaiting entry into the active set).
+- `beaconchain_exiting` (integer): Number of validators that have initiated exit and are in the exit queue.
+- `validatorscount` (integer): Total number of validators known to the explorer (active + pending + exiting), not limited to either queue.
+- `beaconchain_entering_balance` (integer): Sum of effective balances for validators in the activation queue, in gwei.
+- `beaconchain_exiting_balance` (integer): Sum of effective balances for validators in the exit queue, in gwei.
+

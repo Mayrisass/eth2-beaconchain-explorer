@@ -275,6 +275,7 @@ func main() {
 
 		apiV1Router := router.PathPrefix("/api/v1").Subrouter()
 		apiV1Router.HandleFunc("/docs", handlers.ApiDocs).Methods("GET")
+		router.HandleFunc("/build-with-ai", handlers.BuildWithAI).Methods("GET")
 		apiV1Router.HandleFunc("/latestState", handlers.ApiLatestState).Methods("GET", "OPTIONS")
 		apiV1Router.HandleFunc("/epoch/{epoch}", handlers.ApiEpoch).Methods("GET", "OPTIONS")
 
