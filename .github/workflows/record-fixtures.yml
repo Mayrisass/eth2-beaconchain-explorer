@@ -45,6 +45,32 @@ jobs:
           node-version: 20
       - name: Install Dependencies
         run: npm ci
+      - name: Probe API host
+        run: |
+          # Annotations are the only feedback that survives when run logs cannot be
+          # downloaded, so probe the host and report what it answers.
+          probe() {
+            local url="$1"
+            local code
+            code=$(curl -sS -m 20 -o "$RUNNER_TEMP/body" -w '%{http_code}' \
+              -A 'beaconchain-mcp/0.2.0' -H 'accept: application/json' "$url" 2>"$RUNNER_TEMP/err" || echo 000)
+            echo "::warning title=probe $url::HTTP $code"
+            if [ -s "$RUNNER_TEMP/err" ]; then
+              head -c 200 "$RUNNER_TEMP/err" | tr '\n' ' ' | sed 's/%/%25/g' | while read -r line; do
+                echo "::warning title=curl $url::$line"
+              done
+            fi
+            if [ -s "$RUNNER_TEMP/body" ]; then
+              head -c 300 "$RUNNER_TEMP/body" | tr '\n' ' ' | sed 's/%/%25/g' | while read -r line; do
+                echo "::warning title=body $url::$line"
+              done
+            fi
+          }
+          base="${BEACONCHAIN_API_URL%/}"
+          getent hosts "$(echo "$base" | sed 's|https\?://||; s|/.*||')" || echo "::warning title=dns::does not resolve"
+          probe "$base/api/v1/latestState"
+          probe "$base/api/v1/ethstore/latest"
+          probe "$base/openapi/bundled.yaml"
       - name: Record fixtures
         run: |
           set -o pipefail
@@ -62,7 +88,9 @@ jobs:
             grep -E '^  - ' "$RUNNER_TEMP/record.log" | head -20 | sed 's/%/%25/g' | while read -r line; do
               echo "::warning title=endpoint skipped::$line"
             done
-            tail -4 "$RUNNER_TEMP/record.log"
+            tail -6 "$RUNNER_TEMP/record.log" | tr '\n' ' ' | sed 's/%/%25/g' | while read -r line; do
+              echo "::warning title=recorder summary::$line"
+            done
           fi
       - name: Check something was recorded
         run: |

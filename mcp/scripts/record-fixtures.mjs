@@ -122,10 +122,14 @@ async function main() {
   try {
     latest = await client.requestData('/api/v1/latestState')
   } catch (error) {
+    const status = error.status ? ` (HTTP ${error.status})` : ''
     process.stderr.write(
-      `could not reach ${config.apiUrl}: ${error.message}\n` +
-        'Recording needs network access to the API host. Run this on a machine or CI job\n' +
-        'that can reach it, or point BEACONCHAIN_API_URL at a reachable explorer.\n'
+      `could not read ${config.apiUrl}/api/v1/latestState${status}: ${error.message}\n` +
+        (error.status
+          ? 'The host answered but rejected the request: check BEACONCHAIN_API_KEY and the\n' +
+            'rate limit for this IP.\n'
+          : 'Recording needs network access to the API host. Run this on a machine or CI job\n' +
+            'that can reach it, or point BEACONCHAIN_API_URL at a reachable explorer.\n')
     )
     process.exitCode = 1
     return
