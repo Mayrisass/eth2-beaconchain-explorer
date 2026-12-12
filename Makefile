@@ -9,6 +9,9 @@ CGO_CFLAGS_ALLOW="-O -D__BLST_PORTABLE__"
 
 all: explorer stats frontend-data-updater eth1indexer blobindexer rewards-exporter node-jobs-processor signatures notification-sender notification-collector user-service misc validator-tagger
 
+mcp-test:
+	cd mcp && npm ci && npm test
+
 lint:
 	echo 
 	golint ./...

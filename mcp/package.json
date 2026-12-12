@@ -1,0 +1,22 @@
+{
+  "name": "@beaconchain/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model Context Protocol server for the beaconcha.in Ethereum beacon chain API",
+  "type": "module",
+  "bin": {
+    "beaconchain-mcp": "src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "js-yaml": "^4.1.0",
+    "zod": "^3.25.76"
+  }
+}

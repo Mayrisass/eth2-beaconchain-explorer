@@ -93,6 +93,19 @@ We currently do not provide any pre-built binaries of the explorer. Docker image
 
       ./bin/explorer --config your_config.yml   
 
+## Build with AI
+
+The API ships machine readable documentation and an MCP server for AI agents:
+
+- `/llms.txt` – short index: authentication, rate limits, response envelope, endpoint areas.
+- `/llms-full.txt` – full reference for every operation, generated from the OpenAPI spec.
+- `/openapi/bundled.yaml` – the OpenAPI 3.0 document both files are generated from.
+- `mcp/` – Model Context Protocol server exposing 32 tools (`cd mcp && npm install && npm test`).
+
+Regenerate the documentation after changing the OpenAPI spec with
+`npm run bundle-api-docs` (or only `npm run generate-llms-txt`). See the
+[Build with AI page](https://beaconcha.in/build-with-ai) and [mcp/README.md](mcp/README.md).
+
 ## Development
 
 Install golint. (see https://github.com/golang/lint)
