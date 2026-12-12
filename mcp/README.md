@@ -184,6 +184,12 @@ fly launch --dockerfile mcp/Dockerfile --internal-port 3000
 fly secrets set BEACONCHAIN_API_KEY=your_api_key
 ```
 
+Verify a deployment (local, container or public URL) with the same checks CI runs:
+
+```bash
+node mcp/scripts/smoke-http.mjs https://your-host
+```
+
 Notes for a public deployment:
 
 - The transport is stateless, so run as many replicas as you like - no sticky sessions.

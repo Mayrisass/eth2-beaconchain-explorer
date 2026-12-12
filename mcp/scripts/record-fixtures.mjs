@@ -10,6 +10,11 @@
  *   cd mcp
  *   npm run record:fixtures                 # all plan entries
  *   npm run record:fixtures -- --only gas   # subset, matched on name or path
+ *   npm run record:fixtures -- --strict     # fail if any single endpoint fails
+ *
+ * Endpoints that reject anonymous callers (rate limits, key required) are
+ * reported and skipped, and the fixtures that did land are kept. Pass --strict
+ * when you want a partial run to fail.
  *
  * Fixtures are committed, so `npm test` keeps validating the tools against real
  * payload shapes without any network access.
@@ -27,6 +32,7 @@ const FIXTURE_DIR = join(ROOT, 'test/fixtures')
 const args = process.argv.slice(2)
 const onlyIndex = args.indexOf('--only')
 const only = onlyIndex >= 0 ? args[onlyIndex + 1] : undefined
+const strict = args.includes('--strict')
 
 const slug = (value) =>
   value
@@ -168,7 +174,10 @@ async function main() {
   process.stderr.write(`\nrecorded ${written}/${plan.length} fixtures into test/fixtures\n`)
   if (failures.length) {
     process.stderr.write(`failures:\n${failures.map((failure) => `  - ${failure}`).join('\n')}\n`)
-    process.exitCode = 1
+    if (strict || !written) {
+      process.stderr.write('failing because no fixtures were written or --strict was passed\n')
+      process.exitCode = 1
+    }
   }
   if (written) {
     process.stderr.write('commit the fixtures so offline tests can replay them\n')
