@@ -20,6 +20,10 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+func calcAttesterEfficiency(actualReward, idealReward int64) float64 {
+	return utils.CalcEfficiency(decimal.NewFromInt(actualReward), decimal.NewFromInt(idealReward))
+}
+
 // PeriodSpec defines ClickHouse sources and labels for a precomputation period.
 type PeriodSpec struct {
 	Label              string // one of: "1d", "7d", "30d", "90d"
@@ -115,12 +119,10 @@ func precomputeEntityDataForPeriod(ctx context.Context, tx *sqlx.Tx, spec Period
 		RoiDividend decimal.Decimal
 		RoiDivisor  decimal.Decimal
 
-		EfficiencyAttestationsDividend decimal.Decimal
-		EfficiencyAttestationsDivisor  decimal.Decimal
-		EfficiencyProposalsDividend    decimal.Decimal
-		EfficiencyProposalsDivisor     decimal.Decimal
-		EfficiencySyncDividend         decimal.Decimal
-		EfficiencySyncDivisor          decimal.Decimal
+		EfficiencyProposalsDividend decimal.Decimal
+		EfficiencyProposalsDivisor  decimal.Decimal
+		EfficiencySyncDividend      decimal.Decimal
+		EfficiencySyncDivisor       decimal.Decimal
 
 		ExecutionRewardsSumWei decimal.Decimal
 
@@ -170,36 +172,34 @@ func precomputeEntityDataForPeriod(ctx context.Context, tx *sqlx.Tx, spec Period
 
 	// Parquet row from ClickHouse rolling table
 	type ClickHouseDataRow struct {
-		ValidatorIndex                 uint64 `parquet:"validator_index"`
-		EpochStart                     int64  `parquet:"epoch_start"`
-		EpochEnd                       int64  `parquet:"epoch_end"`
-		EfficiencyDividend             int64  `parquet:"efficiency_dividend"`
-		EfficiencyDivisor              int64  `parquet:"efficiency_divisor"`
-		RoiDividendLE                  []byte `parquet:"roi_dividend"`
-		RoiDivisorLE                   []byte `parquet:"roi_divisor"`
-		EfficiencyAttestationsDividend int64  `parquet:"efficiency_attestations_dividend"`
-		EfficiencyAttestationsDivisor  int64  `parquet:"efficiency_attestations_divisor"`
-		EfficiencyProposalsDividend    int64  `parquet:"efficiency_proposals_dividend"`
-		EfficiencyProposalsDivisor     int64  `parquet:"efficiency_proposals_divisor"`
-		EfficiencySyncDividend         int64  `parquet:"efficiency_sync_dividend"`
-		EfficiencySyncDivisor          int64  `parquet:"efficiency_sync_divisor"`
-		AttestationsScheduledSum       int64  `parquet:"attestations_scheduled"`
-		AttestationsObservedSum        int64  `parquet:"attestations_observed"`
-		AttestationsHeadExecutedSum    int64  `parquet:"attestations_head_executed"`
-		AttestationsSourceExecutedSum  int64  `parquet:"attestations_source_executed"`
-		AttestationsTargetExecutedSum  int64  `parquet:"attestations_target_executed"`
-		AttestationsIdealRewardSum     int64  `parquet:"attestations_ideal_reward"`
-		AttestationsRewardsOnlySum     int64  `parquet:"attestations_reward_rewards_only"`
-		BlocksScheduledSum             int64  `parquet:"blocks_scheduled"`
-		BlocksProposedSum              int64  `parquet:"blocks_proposed"`
-		SyncScheduledSum               int64  `parquet:"sync_scheduled"`
-		SyncExecutedSum                int64  `parquet:"sync_executed"`
-		Slashed                        int64  `parquet:"slashed"`
-		BlocksSlashingCount            int64  `parquet:"blocks_slashing_count"`
-		BlocksClMissedMedianRewardSum  int64  `parquet:"blocks_cl_missed_median_reward"`
-		SyncLocalizedMaxRewardSum      int64  `parquet:"sync_localized_max_reward"`
-		SyncRewardRewardsOnlySum       int64  `parquet:"sync_reward_rewards_only"`
-		InclusionDelaySum              int64  `parquet:"inclusion_delay_sum"`
+		ValidatorIndex                uint64 `parquet:"validator_index"`
+		EpochStart                    int64  `parquet:"epoch_start"`
+		EpochEnd                      int64  `parquet:"epoch_end"`
+		EfficiencyDividend            int64  `parquet:"efficiency_dividend"`
+		EfficiencyDivisor             int64  `parquet:"efficiency_divisor"`
+		RoiDividendLE                 []byte `parquet:"roi_dividend"`
+		RoiDivisorLE                  []byte `parquet:"roi_divisor"`
+		EfficiencyProposalsDividend   int64  `parquet:"efficiency_proposals_dividend"`
+		EfficiencyProposalsDivisor    int64  `parquet:"efficiency_proposals_divisor"`
+		EfficiencySyncDividend        int64  `parquet:"efficiency_sync_dividend"`
+		EfficiencySyncDivisor         int64  `parquet:"efficiency_sync_divisor"`
+		AttestationsScheduledSum      int64  `parquet:"attestations_scheduled"`
+		AttestationsObservedSum       int64  `parquet:"attestations_observed"`
+		AttestationsHeadExecutedSum   int64  `parquet:"attestations_head_executed"`
+		AttestationsSourceExecutedSum int64  `parquet:"attestations_source_executed"`
+		AttestationsTargetExecutedSum int64  `parquet:"attestations_target_executed"`
+		AttestationsIdealRewardSum    int64  `parquet:"attestations_ideal_reward"`
+		AttestationsRewardsOnlySum    int64  `parquet:"attestations_reward_rewards_only"`
+		BlocksScheduledSum            int64  `parquet:"blocks_scheduled"`
+		BlocksProposedSum             int64  `parquet:"blocks_proposed"`
+		SyncScheduledSum              int64  `parquet:"sync_scheduled"`
+		SyncExecutedSum               int64  `parquet:"sync_executed"`
+		Slashed                       int64  `parquet:"slashed"`
+		BlocksSlashingCount           int64  `parquet:"blocks_slashing_count"`
+		BlocksClMissedMedianRewardSum int64  `parquet:"blocks_cl_missed_median_reward"`
+		SyncLocalizedMaxRewardSum     int64  `parquet:"sync_localized_max_reward"`
+		SyncRewardRewardsOnlySum      int64  `parquet:"sync_reward_rewards_only"`
+		InclusionDelaySum             int64  `parquet:"inclusion_delay_sum"`
 	}
 
 	// Int128 LE to decimal
@@ -224,8 +224,6 @@ func precomputeEntityDataForPeriod(ctx context.Context, tx *sqlx.Tx, spec Period
 		agg.EfficiencyDivisor = agg.EfficiencyDivisor.Add(decimal.NewFromInt(row.EfficiencyDivisor))
 		agg.RoiDividend = agg.RoiDividend.Add(int128LEToDecimal(row.RoiDividendLE))
 		agg.RoiDivisor = agg.RoiDivisor.Add(int128LEToDecimal(row.RoiDivisorLE))
-		agg.EfficiencyAttestationsDividend = agg.EfficiencyAttestationsDividend.Add(decimal.NewFromInt(row.EfficiencyAttestationsDividend))
-		agg.EfficiencyAttestationsDivisor = agg.EfficiencyAttestationsDivisor.Add(decimal.NewFromInt(row.EfficiencyAttestationsDivisor))
 		agg.EfficiencyProposalsDividend = agg.EfficiencyProposalsDividend.Add(decimal.NewFromInt(row.EfficiencyProposalsDividend))
 		agg.EfficiencyProposalsDivisor = agg.EfficiencyProposalsDivisor.Add(decimal.NewFromInt(row.EfficiencyProposalsDivisor))
 		agg.EfficiencySyncDividend = agg.EfficiencySyncDividend.Add(decimal.NewFromInt(row.EfficiencySyncDividend))
@@ -259,8 +257,6 @@ func precomputeEntityDataForPeriod(ctx context.Context, tx *sqlx.Tx, spec Period
 		  efficiency_divisor,
 		  roi_dividend,
 		  roi_divisor,
-		  efficiency_attestations_dividend,
-		  efficiency_attestations_divisor,
 		  efficiency_proposals_dividend,
 		  efficiency_proposals_divisor,
 		  efficiency_sync_dividend,
@@ -481,7 +477,7 @@ func precomputeEntityDataForPeriod(ctx context.Context, tx *sqlx.Tx, spec Period
 			Efficiency:                        utils.CalcEfficiency(value.EfficiencyDividend, value.EfficiencyDivisor),
 			RoiDividend:                       value.RoiDividend,
 			RoiDivisor:                        value.RoiDivisor,
-			AttestationEfficiency:             utils.CalcEfficiency(value.EfficiencyAttestationsDividend, value.EfficiencyAttestationsDivisor),
+			AttestationEfficiency:             calcAttesterEfficiency(value.AttestationsRewardsOnlySum, value.AttestationsIdealRewardSum),
 			ProposalEfficiency:                utils.CalcEfficiency(value.EfficiencyProposalsDividend, value.EfficiencyProposalsDivisor),
 			SyncCommitteeEfficiency:           utils.CalcEfficiency(value.EfficiencySyncDividend, value.EfficiencySyncDivisor),
 			EfficiencyTimeBucketTimestampsSec: bucketTimestamps,
