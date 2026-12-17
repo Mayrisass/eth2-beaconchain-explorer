@@ -24,6 +24,26 @@ func checkSuggestion(t *testing.T, name string, got, expected int64) {
 	}
 }
 
+func TestCalcAttesterEfficiency(t *testing.T) {
+	tests := []struct {
+		name         string
+		actualReward int64
+		idealReward  int64
+		want         float64
+	}{
+		{name: "actual over ideal", actualReward: 75, idealReward: 100, want: 0.75},
+		{name: "no ideal reward", actualReward: 0, idealReward: 0, want: -1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := calcAttesterEfficiency(tt.actualReward, tt.idealReward); got != tt.want {
+				t.Errorf("calcAttesterEfficiency(%d, %d) = %v, want %v", tt.actualReward, tt.idealReward, got, tt.want)
+			}
+		})
+	}
+}
+
 func newFakeRPCServer(pendingBlock, latestBlock string) *httptest.Server {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
