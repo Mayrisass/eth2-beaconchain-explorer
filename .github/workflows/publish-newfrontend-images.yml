@@ -10,14 +10,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Secrets are unavailable in forks; skip publishing there
-    if: github.repository == 'gobitfly/eth2-beaconchain-explorer'
     steps:
       - uses: actions/checkout@master
       - name: Publish to Dockerhub Registry
         uses: elgohr/Publish-Docker-Github-Action@master
         with:
-          name: gobitfly/eth2-beaconchain-explorer
+          name: ${{ secrets.DOCKER_USERNAME }}/eth2-beaconchain-explorer
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
           tags: "newfrontend"
