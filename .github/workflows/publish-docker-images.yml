@@ -13,6 +13,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Secrets are unavailable in forks; skip publishing there
+    if: github.repository == 'gobitfly/eth2-beaconchain-explorer'
     steps:
       - uses: actions/checkout@master
       - id: pre-step
