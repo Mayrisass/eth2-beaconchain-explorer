@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Skip when Docker Hub credentials are not configured (e.g. forks)
+    if: ${{ github.repository_owner == 'gobitfly' || vars.PUBLISH_DOCKER == 'true' }}
     steps:
       - uses: actions/checkout@v4
 
