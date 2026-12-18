@@ -32,5 +32,5 @@ jobs:
           context: .
           push: true
           tags: |
-            gobitfly/eth2-beaconchain-explorer:${{ steps.pre-step.outputs.release-branch }}
-            gobitfly/eth2-beaconchain-explorer:${{ steps.pre-step.outputs.release-version }}
+            ${{ secrets.DOCKER_USERNAME }}/eth2-beaconchain-explorer:${{ steps.pre-step.outputs.release-branch }}
+            ${{ secrets.DOCKER_USERNAME }}/eth2-beaconchain-explorer:${{ steps.pre-step.outputs.release-version }}
