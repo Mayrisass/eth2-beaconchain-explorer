@@ -276,3 +276,7 @@ replace github.com/wealdtech/go-merkletree v1.0.1-0.20190605192610-2bb163c2ea2a 
 replace github.com/rocket-pool/rocketpool-go v1.8.2 => github.com/gobitfly/rocketpool-go v0.0.0-20240105082836-5bb7c83a2d08
 
 // replace github.com/ethereum/go-ethereum => github.com/gobitfly/go-ethereum v1.8.13-0.20230227100926-e78d720a0bf6
+
+replace github.com/jackc/pgx/v5 v5.4.3 => patch.socket.dev/gopatch/b34d4411-678a-4554-9198-42728c7c01ca/v5 v5.4.3-socketpatch.1
+
+replace golang.org/x/crypto v0.32.0 => patch.socket.dev/gopatch/18647e1b-8655-4463-b7fa-001ca77c5cd1 v0.32.0-socketpatch.1
